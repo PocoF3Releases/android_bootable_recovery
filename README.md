@@ -12,6 +12,7 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 | Install a ZIP from a computer | **Apply update** > **Apply from ADB**, then `adb sideload file.zip` |
 | Write a boot image, such as `boot.img` or `vendor_boot.img` | **Apply update**, then choose the `.img` file |
 | Install root | **Advanced** > **Install Magisk v31.1** or **Install APatch 11307** |
+| Use ADB in recovery | **Advanced** > **Enable ADB** |
 
 ## What is different here
 
