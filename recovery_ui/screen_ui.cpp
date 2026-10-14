@@ -81,7 +81,6 @@ TextMenu::TextMenu(bool wrappable, size_t max_length,
       max_item_length_(max_length),
       text_headers_(headers),
       char_height_(char_height) {
-
   size_t items_count = items.size();
   for (size_t i = 0; i < items_count; ++i) {
     text_items_.emplace_back(items[i].substr(0, max_item_length_));
