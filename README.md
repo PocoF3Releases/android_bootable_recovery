@@ -11,6 +11,7 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 | Install a ZIP from the phone, without a computer | **Apply update**, then choose the internal storage |
 | Install a ZIP from a computer | **Apply update** > **Apply from ADB**, then `adb sideload file.zip` |
 | Write a boot image, such as `boot.img` or `vendor_boot.img` | **Apply update**, then choose the `.img` file |
+| Install root | **Advanced** > **Install Magisk v31.1** or **Install APatch 11307** |
 
 ## What is different here
 
@@ -20,6 +21,13 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 - **Your data stays as it is.** Recovery mounts the storage read-only and uses the existing keys of the phone.
 - **Checked packages.** The signature of a ZIP is verified first, and an unverified one needs your confirmation.
 - **Checked images.** Recovery offers only partitions that fit the image, asks before it overwrites one, and reads the result back.
+- **Magisk and APatch included.** Both are the unmodified official releases, and their checksums are verified before they run.
+
+## Before you install root
+
+- Only the current boot image is changed, and **no permanent backup is made**. Keep a copy of your own boot image.
+- After an update or a slot change, restart recovery first.
+- The manager app is not installed for you. Install the Magisk or APatch app after Android has started.
 
 ## Known limits
 
@@ -45,6 +53,7 @@ Recovery also needs patches in other repositories, for example for encryption. A
 | [`integration/`](integration) | The patches for other repositories and the script that applies them |
 | [`recovery_ui/`](recovery_ui), [`minui/`](minui) | Menus, touch, the PIN and password screen, drawing |
 | [`install/`](install) | Installing packages and images |
+| [`magisk/`](magisk), [`apatch/`](apatch) | The bundled installers with their licenses and sources |
 
 For the general recovery documentation (tests, ADB problems, translated background texts), see the [AOSP README](https://android.googlesource.com/platform/bootable/recovery/+/refs/heads/main/README.md).
 
@@ -52,3 +61,4 @@ For the general recovery documentation (tests, ADB problems, translated backgrou
 
 Based on the [Synkaeon recovery](https://github.com/Synkaeon/bootable_recovery), which comes from LineageOS and the Android Open Source Project. Apache License 2.0, see [NOTICE](NOTICE).
 
+[Magisk](https://github.com/topjohnwu/Magisk) and [APatch](https://github.com/bmax121/APatch) are GPL-3.0 projects. Their notices are in [magisk/NOTICE](magisk/NOTICE) and [apatch/NOTICE](apatch/NOTICE).
