@@ -40,6 +40,22 @@ constexpr const char* CACHE_ROOT = "/cache";
 constexpr const char* DATA_ROOT = "/data";
 constexpr const char* METADATA_ROOT = "/metadata";
 
+// Opening the internal storage leaves /data mounted from its decrypted mapping. Release both, or the
+// partition stays busy and cannot be formatted.
+static bool ReleaseDecryptedData() {
+  if (ensure_path_unmounted(DATA_ROOT) != 0) {
+    LOG(ERROR) << "Failed to unmount " << DATA_ROOT;
+    return false;
+  }
+  auto& dm = android::dm::DeviceMapper::Instance();
+  if (dm.GetState("userdata") != android::dm::DmDeviceState::INVALID &&
+      !dm.DeleteDevice("userdata")) {
+    LOG(ERROR) << "Failed to remove the decrypted userdata mapping";
+    return false;
+  }
+  return true;
+}
+
 static bool EraseVolume(const char* volume, RecoveryUI* ui, std::string_view new_fstype) {
   LOG(INFO) << "Erasing volume " << volume << " with new filesystem type " << new_fstype;
   bool is_cache = (strcmp(volume, CACHE_ROOT) == 0);
@@ -143,12 +159,14 @@ bool WipeData(Device* device, bool keep_memtag_mode, std::string_view data_fstyp
 
   bool success = device->PreWipeData();
   if (success) {
-    success &= EraseVolume(DATA_ROOT, ui, data_fstype);
+    const bool data_erased = ReleaseDecryptedData() && EraseVolume(DATA_ROOT, ui, data_fstype);
+    success &= data_erased;
     bool has_cache = volume_for_mount_point("/cache") != nullptr;
     if (has_cache) {
       success &= EraseVolume(CACHE_ROOT, ui, "");
     }
-    if (volume_for_mount_point(METADATA_ROOT) != nullptr) {
+    // The encryption keys are in /metadata. Keep them while the old data is still there.
+    if (data_erased && volume_for_mount_point(METADATA_ROOT) != nullptr) {
       success &= EraseVolume(METADATA_ROOT, ui, "");
     }
   }
