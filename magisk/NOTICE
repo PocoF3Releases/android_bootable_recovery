@@ -1,0 +1,9 @@
+Bundled Magisk v31.1, unmodified official release APK.
+Upstream: https://github.com/topjohnwu/Magisk/releases/tag/v31.1
+Corresponding source and build instructions: https://github.com/topjohnwu/Magisk/tree/v31.1
+SHA256: 89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7
+License: GPL-3.0-only; see LICENSE.
+The recovery adapter stages installation in RAM and retains upstream boot patching.
+It does not install the Android manager app or create persistent stock-boot backups.
+Install the Magisk app after reboot. Since v31.1 it is not added automatically, and root
+access is granted from its Superuser tab instead of a prompt.

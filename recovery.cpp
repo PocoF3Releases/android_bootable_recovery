@@ -55,6 +55,7 @@
 #include "install/snapshot_utils.h"
 #include "install/wipe_data.h"
 #include "install/wipe_device.h"
+#include "root_install.h"
 #include "otautil/error_code.h"
 #include "otautil/package.h"
 #include "otautil/paths.h"
@@ -545,7 +546,9 @@ static bool AskToReboot(Device* device, Device::BuiltinAction chosen_action) {
 // Shows the recovery UI and waits for user input. Returns one of the device builtin actions, such
 // as REBOOT, SHUTDOWN, or REBOOT_BOOTLOADER. Returning NO_ACTION means to take the default, which
 // is to reboot or shutdown depending on if the --shutdown_after flag was passed to recovery.
-static Device::BuiltinAction PromptAndWait(Device* device, InstallResult status) {
+static Device::BuiltinAction PromptAndWait(Device* device, InstallResult status,
+                                          bool reboot_before_magisk) {
+  // After sideload or a slot change, reboot before patching the next boot image.
   auto ui = device->GetUI();
   bool update_in_progress = (device->GetReason().value_or("") == "update_in_progress");
   for (;;) {
@@ -705,6 +708,7 @@ change_menu:
 
         ui->Print("\nInstall completed with status %d.\n", status);
         if (status == INSTALL_SUCCESS) {
+          reboot_before_magisk = true;
           update_in_progress = false;
           if (!ui->IsTextVisible()) {
             return Device::NO_ACTION;  // reboot if logs aren't visible
@@ -729,8 +733,44 @@ change_menu:
         ui->Print("Enabled ADB.\n");
         break;
 
+      case Device::INSTALL_MAGISK:
+      case Device::INSTALL_APATCH: {
+        const bool apatch = chosen_action == Device::INSTALL_APATCH;
+        if (update_in_progress || reboot_before_magisk) {
+          ui->Print("Reboot recovery after an update or slot change before installing root.\n");
+          break;
+        }
+        if (android::base::GetBoolProperty("ro.virtual_ab.enabled", false) &&
+            !IsCancelUpdateSafe(device)) {
+          ui->Print("Finish the pending system update before installing root.\n");
+          break;
+        }
+        if (yes_no(device, apatch ? "Install bundled APatch 11307?" : "Install bundled Magisk v31.1?",
+                   "Modifies current boot; no persistent backup. Install manager after reboot.")) {
+          save_current_log = true;
+          const bool success = apatch ? InstallBundledAPatch(ui) : InstallBundledMagisk(ui);
+          status = success ? INSTALL_SUCCESS : INSTALL_ERROR;
+          copy_logs(save_current_log);
+          // Keep the result available instead of immediately hiding it behind a menu.
+          for (;;) {
+            std::vector<std::string> result_headers{
+              status == INSTALL_SUCCESS ? "Root installation completed" : "Root installation failed",
+              status == INSTALL_SUCCESS ? "Reboot system, then install the matching manager app."
+                                       : "Open the recovery log for details."
+            };
+            size_t result_item = ui->ShowMenu(
+                result_headers, { "Continue", "View recovery log" }, 0, true,
+                std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
+                          std::placeholders::_2));
+            if (result_item != 1) break;
+            ui->ShowFile(Paths::Get().temporary_log_file());
+          }
+        }
+        break;
+      }
+
       case Device::SWAP_SLOT:
-        set_slot(device);
+        if (set_slot(device) >= 0) reboot_before_magisk = true;
         break;
 
       case Device::RUN_GRAPHICS_TEST:
