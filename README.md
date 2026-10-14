@@ -14,6 +14,7 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 
 ## What is different here
 
+- **Touch and scrolling.** Menus follow your finger pixel by pixel, and a touch counts only when the whole touch frame has arrived.
 - **Higher refresh rate.** A device can ask for a panel mode, and recovery draws at that rate through DRM.
 - **Unlock with your screen lock.** Type your PIN or password on the screen to open the internal storage. It is kept in memory only while the storage is opened.
 - **Your data stays as it is.** Recovery mounts the storage read-only and uses the existing keys of the phone.
