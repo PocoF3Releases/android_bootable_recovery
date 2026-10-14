@@ -23,6 +23,7 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 - **Checked packages.** The signature of a ZIP is verified first, and an unverified one needs your confirmation.
 - **Checked images.** Recovery offers only partitions that fit the image, asks before it overwrites one, and reads the result back.
 - **Magisk and APatch included.** Both are the unmodified official releases, and their checksums are verified before they run.
+- **Safer slot menu.** Cancelling the choice keeps the active slot.
 
 ## Before you install root
 
