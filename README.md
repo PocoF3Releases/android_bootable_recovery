@@ -14,6 +14,7 @@ The Synkaeon recovery for Android 17, with touch menus and access to your encryp
 
 ## What is different here
 
+- **Higher refresh rate.** A device can ask for a panel mode, and recovery draws at that rate through DRM.
 - **Your data stays as it is.** Recovery mounts the storage read-only and uses the existing keys of the phone.
 - **Checked packages.** The signature of a ZIP is verified first, and an unverified one needs your confirmation.
 - **Checked images.** Recovery offers only partitions that fit the image, asks before it overwrites one, and reads the result back.
