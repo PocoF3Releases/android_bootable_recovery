@@ -1,0 +1,25 @@
+From 7189d6b77cb1bfd911aa35427669f32359d34563 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] bzip2: Build the command-line tool for recovery
+
+Enable the existing recovery variant so recovery flashable packages can use bzip2.
+
+Change-Id: I4589ed587c96fc4bc0285946a41755634b7b23e2
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 83c46cc..f3ae2a4 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -101,6 +101,7 @@ cc_library_static {
+ 
+ cc_binary {
+     name: "bzip2",
++    recovery_available: true,
+     host_supported: true,
+ 
+     cflags: [

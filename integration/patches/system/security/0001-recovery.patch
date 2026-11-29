@@ -1,0 +1,360 @@
+From b4f2553b7a9d148e26ac529e28c9f78e77bb30a4 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:36 +0000
+Subject: [PATCH] keystore2: Add a recovery service using an ephemeral database
+
+Expose the required Rust and native dependencies to recovery and add a disabled Keystore2 service using the recovery temporary database directory. Preserve the normal service and persistent database configuration.
+
+Change-Id: Id586b7f3bb1d00eaa950337c0ff73db005a6ca5c
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ keystore/Android.bp                         |  1 +
+ keystore2/Android.bp                        | 20 ++++++++++++++++++++
+ keystore2/aaid/Android.bp                   |  3 +++
+ keystore2/aidl/Android.bp                   |  7 +++++++
+ keystore2/apc_compat/Android.bp             |  3 +++
+ keystore2/keystore2_recovery.rc             |  6 ++++++
+ keystore2/legacykeystore/Android.bp         |  1 +
+ keystore2/message_macro/Android.bp          |  1 +
+ keystore2/postprocessor_client/Android.bp   |  1 +
+ keystore2/rkpd_client/Android.bp            |  1 +
+ keystore2/selinux/Android.bp                |  1 +
+ keystore2/src/crypto/Android.bp             |  3 +++
+ keystore2/src/hal_instance_names/Android.bp |  2 ++
+ keystore2/src/km_compat/Android.bp          |  3 +++
+ keystore2/watchdog/Android.bp               |  1 +
+ 15 files changed, 54 insertions(+)
+ create mode 100644 keystore2/keystore2_recovery.rc
+
+diff --git a/keystore/Android.bp b/keystore/Android.bp
+index 2d78f336..6aad736b 100644
+--- a/keystore/Android.bp
++++ b/keystore/Android.bp
+@@ -66,6 +66,7 @@ cc_binary {
+ // in Tag::ATTESTATION_APPLICATION_ID
+ cc_library {
+     name: "libkeystore-attestation-application-id",
++    recovery_available: true,
+     defaults: [
+         "keystore_defaults",
+         "keystore2_use_latest_aidl_ndk_shared",
+diff --git a/keystore2/Android.bp b/keystore2/Android.bp
+index 3d0de6d5..c9774075 100644
+--- a/keystore2/Android.bp
++++ b/keystore2/Android.bp
+@@ -82,6 +82,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libkeystore2",
++    recovery_available: true,
+     defaults: ["libkeystore2_defaults"],
+     rustlibs: [
+         "liblibsqlite3_sys",
+@@ -198,12 +199,31 @@ cc_aconfig_library {
+ 
+ rust_aconfig_library {
+     name: "libkeystore2_flags_rust",
++    recovery_available: true,
+     crate_name: "keystore2_flags",
+     aconfig_declarations: "keystore2_flags",
+ }
+ 
+ rust_aconfig_library {
+     name: "libaconfig_android_hardware_biometrics_rust",
++    recovery_available: true,
+     crate_name: "aconfig_android_hardware_biometrics_rust",
+     aconfig_declarations: "android.hardware.biometrics.flags-aconfig",
+ }
++
++// Recovery uses an ephemeral copy of the persistent database. The normal
++// keystore service, its init definition and its database stay unchanged.
++rust_binary {
++    name: "keystore2_recovery",
++    stem: "keystore2",
++    recovery: true,
++    required: ["plat_keystore2_key_contexts.recovery"],
++    srcs: ["src/keystore2_main.rs"],
++    defaults: ["structured_log_rust_defaults"],
++    rustlibs: [
++        "libandroid_logger", "libandroid_security_flags_rust", "libbinder_rs",
++        "liblog_rust", "libkeystore2", "liblegacykeystore-rust", "librusqlite",
++    ],
++    prefer_rlib: true,
++    init_rc: ["keystore2_recovery.rc"],
++}
+diff --git a/keystore2/aaid/Android.bp b/keystore2/aaid/Android.bp
+index 3e90a926..15683c43 100644
+--- a/keystore2/aaid/Android.bp
++++ b/keystore2/aaid/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ cc_library {
+     name: "libkeystore2_aaid",
++    recovery_available: true,
+     srcs: [
+         "aaid.cpp",
+     ],
+@@ -33,6 +34,7 @@ cc_library {
+ 
+ rust_bindgen {
+     name: "libkeystore2_aaid_bindgen",
++    recovery_available: true,
+     wrapper_src: "aaid.hpp",
+     crate_name: "keystore2_aaid_bindgen",
+     source_stem: "bindings",
+@@ -45,6 +47,7 @@ rust_bindgen {
+ 
+ rust_library {
+     name: "libkeystore2_aaid-rust",
++    recovery_available: true,
+     crate_name: "keystore2_aaid",
+     srcs: [
+         "lib.rs",
+diff --git a/keystore2/aidl/Android.bp b/keystore2/aidl/Android.bp
+index 3e4ed450..a9917810 100644
+--- a/keystore2/aidl/Android.bp
++++ b/keystore2/aidl/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ aidl_interface {
+     name: "android.security.authorization",
++    recovery_available: true,
+     srcs: ["android/security/authorization/*.aidl"],
+     defaults: ["android.hardware.security.keymint-latest-defaults"],
+     imports: [
+@@ -45,6 +46,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.apc",
++    recovery_available: true,
+     srcs: ["android/security/apc/*.aidl"],
+     unstable: true,
+     backend: {
+@@ -62,6 +64,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.compat",
++    recovery_available: true,
+     srcs: ["android/security/compat/*.aidl"],
+     defaults: ["android.hardware.security.keymint-latest-defaults"],
+     imports: [
+@@ -85,6 +88,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.maintenance",
++    recovery_available: true,
+     srcs: ["android/security/maintenance/*.aidl"],
+     defaults: [
+         "android.system.keystore2-latest-defaults",
+@@ -106,6 +110,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.legacykeystore",
++    recovery_available: true,
+     srcs: ["android/security/legacykeystore/*.aidl"],
+     unstable: true,
+     backend: {
+@@ -124,6 +129,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.postprocessor",
++    recovery_available: true,
+     srcs: ["android/security/postprocessor/*.aidl"],
+     defaults: ["android.hardware.security.keymint-latest-defaults"],
+     unstable: true,
+@@ -145,6 +151,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.security.metrics",
++    recovery_available: true,
+     srcs: ["android/security/metrics/*.aidl"],
+     defaults: [
+         "android.system.keystore2-latest-defaults",
+diff --git a/keystore2/apc_compat/Android.bp b/keystore2/apc_compat/Android.bp
+index 9ca4612a..f8ecad69 100644
+--- a/keystore2/apc_compat/Android.bp
++++ b/keystore2/apc_compat/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ cc_library {
+     name: "libkeystore2_apc_compat",
++    recovery_available: true,
+     srcs: [
+         "apc_compat.cpp",
+     ],
+@@ -38,6 +39,7 @@ cc_library {
+ 
+ rust_bindgen {
+     name: "libkeystore2_apc_compat_bindgen",
++    recovery_available: true,
+     wrapper_src: "apc_compat.hpp",
+     crate_name: "keystore2_apc_compat_bindgen",
+     source_stem: "bindings",
+@@ -54,6 +56,7 @@ rust_bindgen {
+ 
+ rust_library {
+     name: "libkeystore2_apc_compat-rust",
++    recovery_available: true,
+     crate_name: "keystore2_apc_compat",
+     srcs: [
+         "apc_compat.rs",
+diff --git a/keystore2/keystore2_recovery.rc b/keystore2/keystore2_recovery.rc
+new file mode 100644
+index 00000000..d4c0b470
+--- /dev/null
++++ b/keystore2/keystore2_recovery.rc
+@@ -0,0 +1,6 @@
++service keystore2-recovery /system/bin/keystore2 /tmp/recovery-keystore
++    disabled
++    user keystore
++    group keystore readproc log
++    seclabel u:r:keystore:s0
++    rlimit memlock unlimited unlimited
+diff --git a/keystore2/legacykeystore/Android.bp b/keystore2/legacykeystore/Android.bp
+index de2edc20..66a4d037 100644
+--- a/keystore2/legacykeystore/Android.bp
++++ b/keystore2/legacykeystore/Android.bp
+@@ -42,6 +42,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "liblegacykeystore-rust",
++    recovery_available: true,
+     defaults: ["liblegacykeystore-rust_defaults"],
+     rustlibs: [
+         "libkeystore2",
+diff --git a/keystore2/message_macro/Android.bp b/keystore2/message_macro/Android.bp
+index f1fbad76..71918400 100644
+--- a/keystore2/message_macro/Android.bp
++++ b/keystore2/message_macro/Android.bp
+@@ -29,6 +29,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libmessage_macro",
++    recovery_available: true,
+     defaults: ["libmessage_macro_defaults"],
+     apex_available: [
+         "//apex_available:platform",
+diff --git a/keystore2/postprocessor_client/Android.bp b/keystore2/postprocessor_client/Android.bp
+index 7f0194ac..54da6211 100644
+--- a/keystore2/postprocessor_client/Android.bp
++++ b/keystore2/postprocessor_client/Android.bp
+@@ -41,6 +41,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libpostprocessor_client",
++    recovery_available: true,
+     defaults: [
+         "libpostprocessor_client_defaults",
+     ],
+diff --git a/keystore2/rkpd_client/Android.bp b/keystore2/rkpd_client/Android.bp
+index 1e3c203b..85516a64 100644
+--- a/keystore2/rkpd_client/Android.bp
++++ b/keystore2/rkpd_client/Android.bp
+@@ -39,6 +39,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "librkpd_client",
++    recovery_available: true,
+     defaults: ["librkpd_client_defaults"],
+     apex_available: [
+         "//apex_available:platform",
+diff --git a/keystore2/selinux/Android.bp b/keystore2/selinux/Android.bp
+index 8e644e64..3517533d 100644
+--- a/keystore2/selinux/Android.bp
++++ b/keystore2/selinux/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ rust_library {
+     name: "libkeystore2_selinux",
++    recovery_available: true,
+     crate_name: "keystore2_selinux",
+     srcs: [
+         "src/lib.rs",
+diff --git a/keystore2/src/crypto/Android.bp b/keystore2/src/crypto/Android.bp
+index 76f46e3c..26f514aa 100644
+--- a/keystore2/src/crypto/Android.bp
++++ b/keystore2/src/crypto/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ rust_library {
+     name: "libkeystore2_crypto_rust",
++    recovery_available: true,
+     crate_name: "keystore2_crypto",
+     srcs: ["lib.rs"],
+     rustlibs: [
+@@ -44,6 +45,7 @@ rust_library {
+ 
+ cc_library {
+     name: "libkeystore2_crypto",
++    recovery_available: true,
+     srcs: [
+         "certificate_utils.cpp",
+         "crypto.cpp",
+@@ -62,6 +64,7 @@ cc_library {
+ 
+ rust_bindgen {
+     name: "libkeystore2_crypto_bindgen",
++    recovery_available: true,
+     wrapper_src: "crypto.hpp",
+     crate_name: "keystore2_crypto_bindgen",
+     source_stem: "bindings",
+diff --git a/keystore2/src/hal_instance_names/Android.bp b/keystore2/src/hal_instance_names/Android.bp
+index 2f1d5c3d..8d93ceb3 100644
+--- a/keystore2/src/hal_instance_names/Android.bp
++++ b/keystore2/src/hal_instance_names/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ rust_library {
+     name: "libkeystore2_hal_names_rust",
++    recovery_available: true,
+     crate_name: "keystore2_hal_names",
+     srcs: ["lib.rs"],
+     rustlibs: [
+@@ -38,6 +39,7 @@ rust_library {
+ 
+ cc_library_static {
+     name: "libkeystore2_hal_names_cpp",
++    recovery_available: true,
+     srcs: ["hal_names.cpp"],
+     generated_headers: ["cxx-bridge-header"],
+     generated_sources: ["hal_names_bridge_code"],
+diff --git a/keystore2/src/km_compat/Android.bp b/keystore2/src/km_compat/Android.bp
+index 51a4eab9..bcd51360 100644
+--- a/keystore2/src/km_compat/Android.bp
++++ b/keystore2/src/km_compat/Android.bp
+@@ -23,6 +23,7 @@ package {
+ 
+ rust_library {
+     name: "libkeystore2_km_compat",
++    recovery_available: true,
+     crate_name: "keystore2_km_compat",
+     srcs: ["lib.rs"],
+     defaults: [
+@@ -56,6 +57,7 @@ rust_test {
+ 
+ cc_library {
+     name: "libkm_compat",
++    recovery_available: true,
+     srcs: ["km_compat.cpp"],
+     defaults: [
+         "keymint_use_latest_hal_aidl_ndk_shared",
+@@ -83,6 +85,7 @@ cc_library {
+ 
+ cc_library {
+     name: "libkm_compat_service",
++    recovery_available: true,
+     srcs: ["km_compat_service.cpp"],
+     defaults: [
+         "keymint_use_latest_hal_aidl_ndk_shared",
+diff --git a/keystore2/watchdog/Android.bp b/keystore2/watchdog/Android.bp
+index 9a99f10b..17a75368 100644
+--- a/keystore2/watchdog/Android.bp
++++ b/keystore2/watchdog/Android.bp
+@@ -33,6 +33,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libwatchdog_rs",
++    recovery_available: true,
+     defaults: ["libwatchdog_defaults"],
+     apex_available: [
+         "//apex_available:platform",

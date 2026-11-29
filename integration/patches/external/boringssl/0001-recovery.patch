@@ -1,0 +1,49 @@
+From a4627d84ea9c427305b37e9f2316632650d13638 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:33 +0000
+Subject: [PATCH] boringssl: Enable recovery variants for Rust crypto bindings
+
+Expose BoringSSL Rust bindings and their generated static C helpers to recovery Keystore2.
+
+Change-Id: I84055b98127291cbb5f81f7293b46f4eb957df67
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index 2f7a86cc..efde3fb7 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -760,6 +760,7 @@ libbssl_sys_raw_flags = [
+ // Rust bindings
+ rust_bindgen {
+     name: "libbssl_sys_raw",
++    recovery_available: true,
+     source_stem: "bindgen",
+     crate_name: "bssl_sys_raw",
+     host_supported: true,
+@@ -784,6 +785,7 @@ rust_bindgen {
+ 
+ cc_library_static {
+     name: "libbssl_sys_raw_staticfns",
++    recovery_available: true,
+     srcs: [":libbssl_sys_raw"],
+     include_dirs: ["."],
+     local_include_dirs: ["include/"],
+@@ -893,6 +895,7 @@ rust_defaults {
+ 
+ rust_library_rlib {
+     name: "libbssl_sys",
++    recovery_available: true,
+     defaults: ["libbssl_sys_defaults"],
+     min_sdk_version: "29",
+     apex_available: [
+@@ -962,6 +965,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libbssl_crypto",
++    recovery_available: true,
+     defaults: ["libbssl_crypto_defaults"],
+     host_supported: true,
+     apex_available: [

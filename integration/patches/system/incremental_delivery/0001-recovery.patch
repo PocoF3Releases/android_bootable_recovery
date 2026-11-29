@@ -1,0 +1,38 @@
+From 2bd0d18cf7ae41966582b93c7e3c097770842907 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] incfs: Enable recovery library and sysprop variants
+
+Expose libincfs and incremental-delivery sysprop bindings to recovery vold dependencies.
+
+Change-Id: I9f05face1743bee066f2f9f288ff00290c37f748
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ incfs/Android.bp   | 1 +
+ sysprop/Android.bp | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/incfs/Android.bp b/incfs/Android.bp
+index 680fc49..bdf2974 100644
+--- a/incfs/Android.bp
++++ b/incfs/Android.bp
+@@ -98,6 +98,7 @@ cc_defaults {
+ 
+ cc_library {
+     name: "libincfs",
++    recovery_available: true,
+     defaults: ["libincfs_defaults"],
+     srcs: [
+         "incfs_ndk.c",
+diff --git a/sysprop/Android.bp b/sysprop/Android.bp
+index 4089c76..5dc6f1f 100644
+--- a/sysprop/Android.bp
++++ b/sysprop/Android.bp
+@@ -4,6 +4,7 @@ package {
+ 
+ sysprop_library {
+     name: "com.android.sysprop.incremental",
++    recovery_available: true,
+     srcs: ["IncrementalProperties.sysprop"],
+     property_owner: "Platform",
+     api_packages: ["android.sysprop"],

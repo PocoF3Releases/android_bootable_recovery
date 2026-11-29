@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "path": "frameworks/base",
+      "repository": "https://github.com/PocoF3Releases/frameworks_base",
+      "branch": "cnb",
+      "patches": [
+        {
+          "file": "patches/frameworks/base/0001-recovery.patch",
+          "sha256": "55adda4a0bf964903eb8e8f0f0da2a440ea1b45caf5ed58a91374590757b11d9"
+        }
+      ]
+    },
+    {
+      "path": "device/xiaomi/alioth",
+      "repository": "https://github.com/PocoF3Releases/device_xiaomi_alioth",
+      "branch": "aosp-17",
+      "patches": [
+        {
+          "file": "patches/device/xiaomi/alioth/0001-recovery.patch",
+          "sha256": "eafda6db2bdfe81fecb67e69d24f97d6dca4e9e172416741113c7ce40a83f937"
+        }
+      ]
+    },
+    {
+      "path": "device/xiaomi/sm8250-common",
+      "repository": "https://github.com/PocoF3Releases/device_xiaomi_sm8250-common",
+      "branch": "aosp-17",
+      "patches": [
+        {
+          "file": "patches/device/xiaomi/sm8250-common/0001-recovery.patch",
+          "sha256": "a7b8ac13d506a2185eb8f355fd80b36fb58107070b379b8ecba2427e82561700"
+        },
+        {
+          "file": "patches/device/xiaomi/sm8250-common/0002-recovery.patch",
+          "sha256": "58f7b39750daa20ffa241580ecb9e743a75c7d205fc5f3b7e14c6e37dba1afc7"
+        }
+      ]
+    },
+    {
+      "path": "build/make",
+      "patches": [
+        {
+          "file": "patches/build/make/0001-recovery.patch",
+          "sha256": "2522db9937db462b023dd87699e597cfec89e659b0477c949c42340e1e741a21"
+        }
+      ]
+    },
+    {
+      "path": "device/qcom/sepolicy_vndr/legacy-um",
+      "patches": [
+        {
+          "file": "patches/device/qcom/sepolicy_vndr/legacy-um/0001-recovery.patch",
+          "sha256": "de6bb19c2c057c7cd9d5765c21c795f7137ea743c625982b72ad4147acbc3f61"
+        }
+      ]
+    },
+    {
+      "path": "external/boringssl",
+      "patches": [
+        {
+          "file": "patches/external/boringssl/0001-recovery.patch",
+          "sha256": "455ebea6aed1632abba1a07379af62695f671fb178f15cb06d27a93eb521df99"
+        }
+      ]
+    },
+    {
+      "path": "external/bzip2",
+      "patches": [
+        {
+          "file": "patches/external/bzip2/0001-recovery.patch",
+          "sha256": "62c39ba6010ea7eaf4a0a0f76d7d41763316c9dc4db44b497417830974f970ea"
+        }
+      ]
+    },
+    {
+      "path": "external/ntfs-3g",
+      "patches": [
+        {
+          "file": "patches/external/ntfs-3g/0001-recovery.patch",
+          "sha256": "f31fe39a2fa2f620ca73784b2b46a0f30cfc452c607a7bdb2e4667578bb09f0b"
+        }
+      ]
+    },
+    {
+      "path": "external/rust/android-crates-io",
+      "patches": [
+        {
+          "file": "patches/external/rust/android-crates-io/0001-recovery.patch",
+          "sha256": "75ee484214a84cc70436316cd0d1756256ef9aaf33754adae12b5e8f1e97fcce"
+        }
+      ]
+    },
+    {
+      "path": "external/rust/cxx",
+      "patches": [
+        {
+          "file": "patches/external/rust/cxx/0001-recovery.patch",
+          "sha256": "50a5a9c0f594e6527d392a9679ca05d48e41b34fc7c3674733b22c72a786c2d5"
+        }
+      ]
+    },
+    {
+      "path": "external/rust/crates/openssl",
+      "patches": [
+        {
+          "file": "patches/external/rust/crates/openssl/0001-recovery.patch",
+          "sha256": "cca04cef6624259b8bc4fa77784a5f8c53af7c884baf23db69b95655b68a9f56"
+        }
+      ]
+    },
+    {
+      "path": "external/selinux",
+      "patches": [
+        {
+          "file": "patches/external/selinux/0001-recovery.patch",
+          "sha256": "14e7d42b5de79812865c6d4ee4dbc68e0307b9e32c2170daf30cd44e273232c2"
+        }
+      ]
+    },
+    {
+      "path": "external/sqlite",
+      "patches": [
+        {
+          "file": "patches/external/sqlite/0001-recovery.patch",
+          "sha256": "bfa24f39662aa9e24c392713e3df53f6e51e348c7908d63130a5a02a28b1f3f6"
+        }
+      ]
+    },
+    {
+      "path": "hardware/interfaces",
+      "patches": [
+        {
+          "file": "patches/hardware/interfaces/0001-recovery.patch",
+          "sha256": "5e29ec5a39ef8d57af816975724184fe4fdc4cf63aed2f302abe0099664f32d0"
+        }
+      ]
+    },
+    {
+      "path": "hardware/libhardware_legacy",
+      "patches": [
+        {
+          "file": "patches/hardware/libhardware_legacy/0001-recovery.patch",
+          "sha256": "49b61fc73b39e8a92a179fea50aa5c96a1d8d50c005cf7fba60cbd4a717a4a54"
+        }
+      ]
+    },
+    {
+      "path": "system/apex",
+      "patches": [
+        {
+          "file": "patches/system/apex/0001-recovery.patch",
+          "sha256": "e1f55f074319faebc2f8594e6902990795bddf085736b9e9622b9d44e8c63658"
+        }
+      ]
+    },
+    {
+      "path": "system/extras",
+      "patches": [
+        {
+          "file": "patches/system/extras/0001-recovery.patch",
+          "sha256": "74862bcb8b1b5897f4bcceb53f082701232f78804948a055aa0e843bfa8da0c8"
+        }
+      ]
+    },
+    {
+      "path": "system/hardware/interfaces",
+      "patches": [
+        {
+          "file": "patches/system/hardware/interfaces/0001-recovery.patch",
+          "sha256": "a245bac7102fdbd9d49e738e91eb5c3ec030aafaee3a2cb6ec82d05ceaaf6fd6"
+        }
+      ]
+    },
+    {
+      "path": "system/hwservicemanager",
+      "patches": [
+        {
+          "file": "patches/system/hwservicemanager/0001-recovery.patch",
+          "sha256": "3c28448b794bd7d9c6a1c8d3f23ac643ed12134fe50bb87b2d7c14e096afce66"
+        }
+      ]
+    },
+    {
+      "path": "system/incremental_delivery",
+      "patches": [
+        {
+          "file": "patches/system/incremental_delivery/0001-recovery.patch",
+          "sha256": "5719f6ff2c95934d663f3f00ad26ac4b62905de7a92aabd54ab03908a260dfed"
+        }
+      ]
+    },
+    {
+      "path": "system/keymaster",
+      "patches": [
+        {
+          "file": "patches/system/keymaster/0001-recovery.patch",
+          "sha256": "5f2feed3637a65976e9e18e491191ffdb94636703579e388bf4082ad00ec8ad4"
+        }
+      ]
+    },
+    {
+      "path": "system/libcppbor",
+      "patches": [
+        {
+          "file": "patches/system/libcppbor/0001-recovery.patch",
+          "sha256": "52c4debf37ea5715606d966d52ff06d0e605c40b645cfde853d7aaeba7b7b9bf"
+        }
+      ]
+    },
+    {
+      "path": "system/libhidl",
+      "patches": [
+        {
+          "file": "patches/system/libhidl/0001-recovery.patch",
+          "sha256": "e0bd318c239ddb53980ce939c44c50fe7ef622e45c8aa9e1f7d6a758299faa3d"
+        }
+      ]
+    },
+    {
+      "path": "system/librustutils",
+      "patches": [
+        {
+          "file": "patches/system/librustutils/0001-recovery.patch",
+          "sha256": "68b22b1f4e45aac3b7e3c101ce41296dceb8ae34e051646ca67ae776b40ae3f9"
+        }
+      ]
+    },
+    {
+      "path": "system/libvintf",
+      "patches": [
+        {
+          "file": "patches/system/libvintf/0001-recovery.patch",
+          "sha256": "2d9126065b1870f9dfcfd81657d10eb3cbde14bfe8bbdca0f49bcdff57046332"
+        }
+      ]
+    },
+    {
+      "path": "system/logging",
+      "patches": [
+        {
+          "file": "patches/system/logging/0001-recovery.patch",
+          "sha256": "e5cb9348a9254569c4966451f26bfe9196e38df253669fb2d2e51484f61e9301"
+        }
+      ]
+    },
+    {
+      "path": "system/security",
+      "patches": [
+        {
+          "file": "patches/system/security/0001-recovery.patch",
+          "sha256": "69c72c202bbd1484bb9be827835410aa836bc92f9715fb03248495ca32afa932"
+        }
+      ]
+    },
+    {
+      "path": "system/sepolicy",
+      "patches": [
+        {
+          "file": "patches/system/sepolicy/0001-recovery.patch",
+          "sha256": "f33abe6c853f67245fe70c6abe350e1f1da783c0646df3b7edbe4ec14c74d3f1"
+        }
+      ]
+    },
+    {
+      "path": "system/server_configurable_flags",
+      "patches": [
+        {
+          "file": "patches/system/server_configurable_flags/0001-recovery.patch",
+          "sha256": "c33ca87fb3db27da6992e086abcfd5a92d2c51c88ecac686e4c2d7bbf06164e1"
+        }
+      ]
+    },
+    {
+      "path": "system/tools/aidl",
+      "patches": [
+        {
+          "file": "patches/system/tools/aidl/0001-recovery.patch",
+          "sha256": "92beec3835869709c7fb416ba5d822810c8169b3fd0f493851b9c60846fdf6bc"
+        }
+      ]
+    },
+    {
+      "path": "system/vold",
+      "patches": [
+        {
+          "file": "patches/system/vold/0001-recovery.patch",
+          "sha256": "9e1924a6c123efe46b959a09e3d2c963a7890be546f988bd1f03bc03f1e62aba"
+        }
+      ]
+    }
+  ]
+}

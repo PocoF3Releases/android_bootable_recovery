@@ -1,0 +1,26 @@
+From b9ea4426d41e2af786fb7b6f757b43b44c8a0941 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:33 +0000
+Subject: [PATCH] sepolicy: Permit recovery to read existing encryption
+ metadata
+
+Exclude recovery from the vendor-wide metadata restriction. Platform recovery policy still limits existing encryption metadata to read-only access.
+
+Change-Id: Iedda0ab1f74a383a0eda6b3ff4913ec64a9db82a
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ generic/vendor/common/domain.te | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/generic/vendor/common/domain.te b/generic/vendor/common/domain.te
+index a8d14ea4..e71d419f 100644
+--- a/generic/vendor/common/domain.te
++++ b/generic/vendor/common/domain.te
+@@ -53,6 +53,7 @@ dontaudit domain kernel:system module_request;
+ get_prop(domain, vendor_security_patch_level_prop)
+ neverallow {
+      coredomain
++     recovery_only(`-recovery')
+      -init
+      -ueventd
+      -vold

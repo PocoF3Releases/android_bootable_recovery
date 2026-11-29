@@ -1,0 +1,25 @@
+From f0764b5cf7fc576a501ab8edc0e2085351a02d19 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] apex: Enable APEX service AIDL interfaces in recovery
+
+Expose apex_aidl_interface to recovery dependencies used by Keystore2.
+
+Change-Id: I451be723ce992054387baeb9ee4e256c153da1a7
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ apexd/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/apexd/Android.bp b/apexd/Android.bp
+index 17f2311f..83a16587 100644
+--- a/apexd/Android.bp
++++ b/apexd/Android.bp
+@@ -109,6 +109,7 @@ cc_defaults {
+ 
+ aidl_interface {
+     name: "apex_aidl_interface",
++    recovery_available: true,
+     unstable: true,
+     srcs: [
+         "aidl/android/apex/ApexInfo.aidl",

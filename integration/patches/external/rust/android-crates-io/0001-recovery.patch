@@ -1,0 +1,541 @@
+From 129d2057d059a6282b83099d7e17d9e0d6e8ece5 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] rust: Enable Keystore2 dependency crates in recovery
+
+Expose the SQLite, crypto, protobuf, async and supporting crates already used by Keystore2 to the recovery build graph. This adds recovery variants without changing crate sources or adding tests.
+
+Change-Id: I30622e3074852779bd6dc27939b77a22a5c84d56
+Assisted-by: LLM - GPT-6.2 Sol
+Assisted-by: LLM - Opus 5.5
+---
+ crates/bytes/Android.bp                       | 1 +
+ crates/chrono/Android.bp                      | 1 +
+ crates/const-oid/Android.bp                   | 1 +
+ crates/der/Android.bp                         | 1 +
+ crates/downcast/Android.bp                    | 1 +
+ crates/equivalent/Android.bp                  | 1 +
+ crates/errno/Android.bp                       | 1 +
+ crates/fallible-iterator/Android.bp           | 1 +
+ crates/fallible-streaming-iterator/Android.bp | 1 +
+ crates/flagset/Android.bp                     | 1 +
+ crates/foldhash/Android.bp                    | 1 +
+ crates/foreign-types-shared/Android.bp        | 1 +
+ crates/foreign-types/Android.bp               | 1 +
+ crates/fragile/Android.bp                     | 1 +
+ crates/getrandom/Android.bp                   | 1 +
+ crates/half/Android.bp                        | 1 +
+ crates/hashbrown/Android.bp                   | 1 +
+ crates/hashlink/Android.bp                    | 1 +
+ crates/lazy_static/Android.bp                 | 1 +
+ crates/libsqlite3-sys/Android.bp              | 2 ++
+ crates/memmap2/Android.bp                     | 1 +
+ crates/mockall/Android.bp                     | 1 +
+ crates/pin-project-lite/Android.bp            | 1 +
+ crates/ppv-lite86/Android.bp                  | 1 +
+ crates/predicates-core/Android.bp             | 1 +
+ crates/predicates-tree/Android.bp             | 1 +
+ crates/predicates/Android.bp                  | 1 +
+ crates/protobuf-support/Android.bp            | 1 +
+ crates/protobuf/Android.bp                    | 1 +
+ crates/rand/Android.bp                        | 1 +
+ crates/rand_chacha/Android.bp                 | 1 +
+ crates/rand_core/Android.bp                   | 1 +
+ crates/rusqlite/Android.bp                    | 1 +
+ crates/serde_cbor/Android.bp                  | 1 +
+ crates/signal-hook-registry/Android.bp        | 1 +
+ crates/socket2/Android.bp                     | 1 +
+ crates/termcolor/Android.bp                   | 1 +
+ crates/termtree/Android.bp                    | 1 +
+ crates/tokio/Android.bp                       | 1 +
+ crates/zeroize/Android.bp                     | 1 +
+ 40 files changed, 41 insertions(+)
+
+diff --git a/crates/bytes/Android.bp b/crates/bytes/Android.bp
+index 1a133a29e..1d1daa65a 100644
+--- a/crates/bytes/Android.bp
++++ b/crates/bytes/Android.bp
+@@ -404,6 +404,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libbytes",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "bytes",
+     cargo_env_compat: true,
+diff --git a/crates/chrono/Android.bp b/crates/chrono/Android.bp
+index dcfdc9c8b..02a290829 100644
+--- a/crates/chrono/Android.bp
++++ b/crates/chrono/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libchrono",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "chrono",
+     cargo_env_compat: true,
+diff --git a/crates/const-oid/Android.bp b/crates/const-oid/Android.bp
+index 076f03625..8a78e1323 100644
+--- a/crates/const-oid/Android.bp
++++ b/crates/const-oid/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libconst_oid",
++    recovery_available: true,
+     defaults: ["rust_baremetal_nostd_defaults"],
+     host_supported: true,
+     crate_name: "const_oid",
+diff --git a/crates/der/Android.bp b/crates/der/Android.bp
+index 88bff7bf0..0ed46c267 100644
+--- a/crates/der/Android.bp
++++ b/crates/der/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libder",
++    recovery_available: true,
+     defaults: ["rust_baremetal_nostd_defaults"],
+     host_supported: true,
+     crate_name: "der",
+diff --git a/crates/downcast/Android.bp b/crates/downcast/Android.bp
+index d12816f85..2dd8a2ada 100644
+--- a/crates/downcast/Android.bp
++++ b/crates/downcast/Android.bp
+@@ -35,6 +35,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libdowncast",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "downcast",
+     cargo_env_compat: true,
+diff --git a/crates/equivalent/Android.bp b/crates/equivalent/Android.bp
+index 9c11f3639..7f384e071 100644
+--- a/crates/equivalent/Android.bp
++++ b/crates/equivalent/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libequivalent",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "equivalent",
+     cargo_env_compat: true,
+diff --git a/crates/errno/Android.bp b/crates/errno/Android.bp
+index d1d0ae982..4bcb03839 100644
+--- a/crates/errno/Android.bp
++++ b/crates/errno/Android.bp
+@@ -35,6 +35,7 @@ rust_test {
+ 
+ rust_library {
+     name: "liberrno",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "errno",
+     cargo_env_compat: true,
+diff --git a/crates/fallible-iterator/Android.bp b/crates/fallible-iterator/Android.bp
+index 61301f9c3..ef89d7961 100644
+--- a/crates/fallible-iterator/Android.bp
++++ b/crates/fallible-iterator/Android.bp
+@@ -34,6 +34,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libfallible_iterator",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "fallible_iterator",
+     cargo_env_compat: true,
+diff --git a/crates/fallible-streaming-iterator/Android.bp b/crates/fallible-streaming-iterator/Android.bp
+index e559bdf77..5a9252b3d 100644
+--- a/crates/fallible-streaming-iterator/Android.bp
++++ b/crates/fallible-streaming-iterator/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libfallible_streaming_iterator",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "fallible_streaming_iterator",
+     cargo_env_compat: true,
+diff --git a/crates/flagset/Android.bp b/crates/flagset/Android.bp
+index 783759fa3..34bff442e 100644
+--- a/crates/flagset/Android.bp
++++ b/crates/flagset/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libflagset",
++    recovery_available: true,
+     defaults: ["rust_baremetal_nostd_defaults"],
+     host_supported: true,
+     crate_name: "flagset",
+diff --git a/crates/foldhash/Android.bp b/crates/foldhash/Android.bp
+index 3a34a669a..93c7e3317 100644
+--- a/crates/foldhash/Android.bp
++++ b/crates/foldhash/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libfoldhash",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "foldhash",
+     cargo_env_compat: true,
+diff --git a/crates/foreign-types-shared/Android.bp b/crates/foreign-types-shared/Android.bp
+index f712d4850..d484d8ee4 100644
+--- a/crates/foreign-types-shared/Android.bp
++++ b/crates/foreign-types-shared/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library_rlib {
+     name: "libforeign_types_shared",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "foreign_types_shared",
+     cargo_env_compat: true,
+diff --git a/crates/foreign-types/Android.bp b/crates/foreign-types/Android.bp
+index b321a6f3b..21c141ea5 100644
+--- a/crates/foreign-types/Android.bp
++++ b/crates/foreign-types/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library_rlib {
+     name: "libforeign_types",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "foreign_types",
+     cargo_env_compat: true,
+diff --git a/crates/fragile/Android.bp b/crates/fragile/Android.bp
+index 4b629b89c..3c2745d57 100644
+--- a/crates/fragile/Android.bp
++++ b/crates/fragile/Android.bp
+@@ -30,6 +30,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libfragile",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "fragile",
+     cargo_env_compat: true,
+diff --git a/crates/getrandom/Android.bp b/crates/getrandom/Android.bp
+index e79f65cd6..30cf1ce45 100644
+--- a/crates/getrandom/Android.bp
++++ b/crates/getrandom/Android.bp
+@@ -36,6 +36,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libgetrandom",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "getrandom",
+     cargo_env_compat: true,
+diff --git a/crates/half/Android.bp b/crates/half/Android.bp
+index 146ac2f80..aa8ba133d 100644
+--- a/crates/half/Android.bp
++++ b/crates/half/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libhalf",
++    recovery_available: true,
+     defaults: ["rust_baremetal_nostd_defaults"],
+     host_supported: true,
+     crate_name: "half",
+diff --git a/crates/hashbrown/Android.bp b/crates/hashbrown/Android.bp
+index dc5d8d8f6..527e291a1 100644
+--- a/crates/hashbrown/Android.bp
++++ b/crates/hashbrown/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libhashbrown",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "hashbrown",
+     cargo_env_compat: true,
+diff --git a/crates/hashlink/Android.bp b/crates/hashlink/Android.bp
+index 0242ee88a..13b096902 100644
+--- a/crates/hashlink/Android.bp
++++ b/crates/hashlink/Android.bp
+@@ -78,6 +78,7 @@ rust_test {
+ 
+ rust_library {
+     name: "libhashlink",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "hashlink",
+     cargo_env_compat: true,
+diff --git a/crates/lazy_static/Android.bp b/crates/lazy_static/Android.bp
+index f2349ff65..d1b25f082 100644
+--- a/crates/lazy_static/Android.bp
++++ b/crates/lazy_static/Android.bp
+@@ -31,6 +31,7 @@ rust_test {
+ 
+ rust_library {
+     name: "liblazy_static",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "lazy_static",
+     cargo_env_compat: true,
+diff --git a/crates/libsqlite3-sys/Android.bp b/crates/libsqlite3-sys/Android.bp
+index 57e67af52..c0ad057c6 100644
+--- a/crates/libsqlite3-sys/Android.bp
++++ b/crates/libsqlite3-sys/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "liblibsqlite3_sys",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "libsqlite3_sys",
+     cargo_env_compat: true,
+@@ -65,6 +66,7 @@ rust_test {
+ 
+ rust_bindgen {
+     name: "libsqlite3_bindgen",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "sqlite3_bindgen",
+     custom_bindgen: "sqlite3_bindgen_build",
+diff --git a/crates/memmap2/Android.bp b/crates/memmap2/Android.bp
+index 2a9d4d376..7ceb2ddf0 100644
+--- a/crates/memmap2/Android.bp
++++ b/crates/memmap2/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libmemmap2",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "memmap2",
+     cargo_env_compat: true,
+diff --git a/crates/mockall/Android.bp b/crates/mockall/Android.bp
+index 146273b1a..c65dbdfbe 100644
+--- a/crates/mockall/Android.bp
++++ b/crates/mockall/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libmockall",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "mockall",
+     cargo_env_compat: true,
+diff --git a/crates/pin-project-lite/Android.bp b/crates/pin-project-lite/Android.bp
+index b2dd8a89a..a2a38b487 100644
+--- a/crates/pin-project-lite/Android.bp
++++ b/crates/pin-project-lite/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libpin_project_lite",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "pin_project_lite",
+     cargo_env_compat: true,
+diff --git a/crates/ppv-lite86/Android.bp b/crates/ppv-lite86/Android.bp
+index 366310b4d..b7f876a4a 100644
+--- a/crates/ppv-lite86/Android.bp
++++ b/crates/ppv-lite86/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libppv_lite86",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "ppv_lite86",
+     cargo_env_compat: true,
+diff --git a/crates/predicates-core/Android.bp b/crates/predicates-core/Android.bp
+index b798c93b3..bafe833f8 100644
+--- a/crates/predicates-core/Android.bp
++++ b/crates/predicates-core/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libpredicates_core",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "predicates_core",
+     cargo_env_compat: true,
+diff --git a/crates/predicates-tree/Android.bp b/crates/predicates-tree/Android.bp
+index 2373800c8..9f0f84a8d 100644
+--- a/crates/predicates-tree/Android.bp
++++ b/crates/predicates-tree/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libpredicates_tree",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "predicates_tree",
+     cargo_env_compat: true,
+diff --git a/crates/predicates/Android.bp b/crates/predicates/Android.bp
+index f11fcae61..103a73127 100644
+--- a/crates/predicates/Android.bp
++++ b/crates/predicates/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libpredicates",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "predicates",
+     cargo_env_compat: true,
+diff --git a/crates/protobuf-support/Android.bp b/crates/protobuf-support/Android.bp
+index ed48150a5..b8d3b3141 100644
+--- a/crates/protobuf-support/Android.bp
++++ b/crates/protobuf-support/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libprotobuf_support",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "protobuf_support",
+     cargo_env_compat: true,
+diff --git a/crates/protobuf/Android.bp b/crates/protobuf/Android.bp
+index 33551f846..6a25c85a2 100644
+--- a/crates/protobuf/Android.bp
++++ b/crates/protobuf/Android.bp
+@@ -22,6 +22,7 @@ genrule {
+ 
+ rust_library {
+     name: "libprotobuf",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "protobuf",
+     cargo_env_compat: true,
+diff --git a/crates/rand/Android.bp b/crates/rand/Android.bp
+index a28be104b..0f4a386fc 100644
+--- a/crates/rand/Android.bp
++++ b/crates/rand/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "librand",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "rand",
+     cargo_env_compat: true,
+diff --git a/crates/rand_chacha/Android.bp b/crates/rand_chacha/Android.bp
+index fe2cee766..7b9e928d5 100644
+--- a/crates/rand_chacha/Android.bp
++++ b/crates/rand_chacha/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "librand_chacha",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "rand_chacha",
+     cargo_env_compat: true,
+diff --git a/crates/rand_core/Android.bp b/crates/rand_core/Android.bp
+index 491689378..6e65dd7e6 100644
+--- a/crates/rand_core/Android.bp
++++ b/crates/rand_core/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "librand_core",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "rand_core",
+     cargo_env_compat: true,
+diff --git a/crates/rusqlite/Android.bp b/crates/rusqlite/Android.bp
+index 7709324f9..9f69f1653 100644
+--- a/crates/rusqlite/Android.bp
++++ b/crates/rusqlite/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "librusqlite",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "rusqlite",
+     cargo_env_compat: true,
+diff --git a/crates/serde_cbor/Android.bp b/crates/serde_cbor/Android.bp
+index 7e8ebc5d0..b99abdfe6 100644
+--- a/crates/serde_cbor/Android.bp
++++ b/crates/serde_cbor/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libserde_cbor",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "serde_cbor",
+     cargo_env_compat: true,
+diff --git a/crates/signal-hook-registry/Android.bp b/crates/signal-hook-registry/Android.bp
+index f07df4b6b..3bbae1b44 100644
+--- a/crates/signal-hook-registry/Android.bp
++++ b/crates/signal-hook-registry/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libsignal_hook_registry",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "signal_hook_registry",
+     cargo_env_compat: true,
+diff --git a/crates/socket2/Android.bp b/crates/socket2/Android.bp
+index e1737e96d..a4a94daa5 100644
+--- a/crates/socket2/Android.bp
++++ b/crates/socket2/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libsocket2",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "socket2",
+     cargo_env_compat: true,
+diff --git a/crates/termcolor/Android.bp b/crates/termcolor/Android.bp
+index 8bedda1d0..a85b5c783 100644
+--- a/crates/termcolor/Android.bp
++++ b/crates/termcolor/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libtermcolor",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "termcolor",
+     cargo_env_compat: true,
+diff --git a/crates/termtree/Android.bp b/crates/termtree/Android.bp
+index f01c314a0..29ca1fc26 100644
+--- a/crates/termtree/Android.bp
++++ b/crates/termtree/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libtermtree",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "termtree",
+     cargo_env_compat: true,
+diff --git a/crates/tokio/Android.bp b/crates/tokio/Android.bp
+index eb481de40..af5621b4b 100644
+--- a/crates/tokio/Android.bp
++++ b/crates/tokio/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libtokio",
++    recovery_available: true,
+     host_supported: true,
+     crate_name: "tokio",
+     cargo_env_compat: true,
+diff --git a/crates/zeroize/Android.bp b/crates/zeroize/Android.bp
+index be3214744..da5a0fd5d 100644
+--- a/crates/zeroize/Android.bp
++++ b/crates/zeroize/Android.bp
+@@ -15,6 +15,7 @@ license {
+ 
+ rust_library {
+     name: "libzeroize",
++    recovery_available: true,
+     defaults: ["rust_baremetal_nostd_defaults"],
+     host_supported: true,
+     crate_name: "zeroize",

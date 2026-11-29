@@ -1,0 +1,121 @@
+From 4d227f23b4b91b1904c4af63681bc3c0f373ab8f Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] hwservicemanager: Add an on-demand recovery service
+
+Build a recovery service with its own init definition, hardware service contexts and framework HAL manifest. Keep it disabled until recovery needs vendor crypto HALs and send recovery logs to the kernel logger.
+
+Change-Id: I3a96c2d4648bf165789faba0fc26a8ce4f3d5fde
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp                   | 22 ++++++++++++++++++++++
+ hwservicemanager_recovery.rc |  6 ++++++
+ manifest_recovery.xml        | 19 +++++++++++++++++++
+ service.cpp                  |  4 ++++
+ 4 files changed, 51 insertions(+)
+ create mode 100644 hwservicemanager_recovery.rc
+ create mode 100644 manifest_recovery.xml
+
+diff --git a/Android.bp b/Android.bp
+index c7150c6..eb23a82 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -56,6 +56,7 @@ cc_defaults {
+ 
+ cc_library_static {
+     name: "libhwservicemanager",
++    recovery_available: true,
+     host_supported: true,
+     defaults: [
+         "hwservicemanager_defaults",
+@@ -79,6 +80,7 @@ cc_defaults {
+ 
+ cc_library_static {
+     name: "libtokenmanager",
++    recovery_available: true,
+     defaults: [
+         "hwservicemanager_defaults",
+         "libtokenmanager_shared_libs",
+@@ -138,3 +140,23 @@ cc_test {
+     ],
+     test_suites: ["device-tests"],
+ }
++
++cc_binary {
++    name: "hwservicemanager_recovery",
++    stem: "hwservicemanager",
++    recovery: true,
++    required: ["plat_hwservice_contexts.recovery", "hwservicemanager_recovery_manifest"],
++    defaults: ["hwservicemanager_defaults", "libhwservicemanager_shared_libs", "libtokenmanager_shared_libs"],
++    srcs: ["service.cpp"],
++    shared_libs: ["libcutils"],
++    static_libs: ["libhwservicemanager", "libtokenmanager"],
++    init_rc: ["hwservicemanager_recovery.rc"],
++}
++
++prebuilt_etc {
++    name: "hwservicemanager_recovery_manifest",
++    recovery: true,
++    src: "manifest_recovery.xml",
++    sub_dir: "vintf",
++    filename: "manifest.xml",
++}
+diff --git a/hwservicemanager_recovery.rc b/hwservicemanager_recovery.rc
+new file mode 100644
+index 0000000..1fe131f
+--- /dev/null
++++ b/hwservicemanager_recovery.rc
+@@ -0,0 +1,6 @@
++service hwservicemanager-recovery /system/bin/hwservicemanager
++    disabled
++    user system
++    group system readproc
++    seclabel u:r:hwservicemanager:s0
++    onrestart setprop hwservicemanager.ready false
+diff --git a/manifest_recovery.xml b/manifest_recovery.xml
+new file mode 100644
+index 0000000..47d38fb
+--- /dev/null
++++ b/manifest_recovery.xml
+@@ -0,0 +1,19 @@
++<manifest version="1.0" type="framework">
++    <hal format="hidl">
++        <name>android.hidl.manager</name>
++        <transport>hwbinder</transport>
++        <version>1.2</version>
++        <interface>
++            <name>IServiceManager</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="aidl">
++        <name>android.system.keystore2</name>
++        <version>6</version>
++        <interface>
++            <name>IKeystoreService</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++</manifest>
+diff --git a/service.cpp b/service.cpp
+index 833efe3..c350e9f 100644
+--- a/service.cpp
++++ b/service.cpp
+@@ -16,6 +16,7 @@
+ 
+ #define LOG_TAG "hwservicemanager"
+ 
++#include <android-base/logging.h>
+ #include <utils/Log.h>
+ 
+ #include <inttypes.h>
+@@ -141,6 +142,9 @@ private:
+ };
+ 
+ int main() {
++#if defined(__ANDROID_RECOVERY__)
++    android::base::InitLogging(nullptr, android::base::KernelLogger);
++#endif
+     // If hwservicemanager crashes, the system may be unstable and hard to debug. This is both why
+     // we log this and why we care about this at all.
+     setProcessHidlReturnRestriction(HidlReturnRestriction::ERROR_IF_UNCHECKED);

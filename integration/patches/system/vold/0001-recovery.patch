@@ -1,0 +1,870 @@
+From e110086ef9e36a3d67f7f3045ed0c395dbaadb28 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Wed, 14 Oct 2026 03:52:04 +0000
+Subject: [PATCH] vold: Unlock recovery storage with existing credentials
+
+Unlock existing no-credential storage in recovery and unlock credential-
+protected storage through the existing Gatekeeper credentials.
+
+Combined changes:
+- vold: Unlock existing no-credential storage in recovery
+- vold: Unlock recovery storage using existing Gatekeeper credentials
+
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp                     |  21 ++
+ FsCrypt.cpp                    |  18 ++
+ KeyStorage.cpp                 |  15 ++
+ MetadataCrypt.cpp              |   8 +
+ recovery/DefaultCredential.cpp | 348 +++++++++++++++++++++++++++++++++
+ recovery/DefaultCredential.h   |   7 +
+ recovery/RecoveryStorage.cpp   | 235 ++++++++++++++++++++++
+ 7 files changed, 652 insertions(+)
+ create mode 100644 recovery/DefaultCredential.cpp
+ create mode 100644 recovery/DefaultCredential.h
+ create mode 100644 recovery/RecoveryStorage.cpp
+
+diff --git a/Android.bp b/Android.bp
+index 3e7cae7..39be10f 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -71,6 +71,7 @@ cc_defaults {
+ 
+ cc_library_static {
+     name: "libvold_binder",
++    recovery_available: true,
+     defaults: ["vold_default_flags"],
+ 
+     srcs: [
+@@ -110,6 +111,10 @@ vintf_fragment {
+ // Static library factored out to support testing
+ cc_library_static {
+     name: "libvold",
++    recovery_available: true,
++    target: {
++        recovery: { cflags: ["-DRECOVERY_STORAGE"] },
++    },
+     defaults: [
+         "vold_default_flags",
+         "vold_default_libs",
+@@ -291,5 +296,21 @@ aconfig_declarations {
+ 
+ cc_aconfig_library {
+     name: "vold_flags_c_lib",
++    recovery_available: true,
+     aconfig_declarations: "vold_flags",
+ }
++
++// The ROM recovery reuses Android's native storage stack. Only this variant
++// receives RECOVERY_STORAGE existing-key-only behavior.
++cc_binary {
++    name: "recovery-storage",
++    recovery: true,
++    defaults: ["vold_default_flags", "vold_default_libs", "keystore2_use_latest_aidl_ndk_shared"],
++    srcs: ["recovery/RecoveryStorage.cpp", "recovery/DefaultCredential.cpp"],
++    static_libs: ["libvold", "libsqlite_static_noicu"],
++    shared_libs: ["android.hardware.gatekeeper@1.0", "android.security.authorization-ndk"],
++    header_libs: ["libvold_headers"],
++    include_dirs: ["external/sqlite/dist"],
++    cflags: ["-DRECOVERY_STORAGE"],
++    required: ["keystore2_recovery", "hwservicemanager_recovery"],
++}
+diff --git a/FsCrypt.cpp b/FsCrypt.cpp
+index eb9a511..85afc30 100644
+--- a/FsCrypt.cpp
++++ b/FsCrypt.cpp
+@@ -94,9 +94,11 @@ const std::string prepare_subdirs_path = "/system/bin/vold_prepare_subdirs";
+ const std::string systemwide_volume_key_dir =
+     std::string() + DATA_MNT_POINT + "/misc/vold/volume_keys";
+ 
++#ifndef RECOVERY_STORAGE
+ const std::string data_data_dir = std::string() + DATA_MNT_POINT + "/data";
+ const std::string data_user_0_dir = std::string() + DATA_MNT_POINT + "/user/0";
+ const std::string media_obb_dir = std::string() + DATA_MNT_POINT + "/media/obb";
++#endif
+ 
+ // The file encryption options to use on the /data filesystem
+ EncryptionOptions s_data_options;
+@@ -233,8 +235,10 @@ static bool read_and_fixate_user_ce_key(userid_t user_id,
+         LOG(DEBUG) << "Trying user CE key " << ce_key_path;
+         if (retrieveKey(ce_key_path, auth, ce_key)) {
+             LOG(DEBUG) << "Successfully retrieved key";
++#ifndef RECOVERY_STORAGE
+             s_deferred_fixations.erase(directory_path);
+             fixate_user_ce_key(directory_path, ce_key_path, paths);
++#endif
+             return true;
+         }
+     }
+@@ -554,6 +558,11 @@ bool fscrypt_initialize_systemwide_keys() {
+     if (!init_data_file_encryption_options()) return false;
+ 
+     KeyBuffer device_key;
++#ifdef RECOVERY_STORAGE
++    // Recovery only loads existing keys; it never provisions or rotates them.
++    if (!retrieveKey(device_key_path, kEmptyAuthentication, &device_key)) return false;
++    return install_userdata_key(device_key, &s_device_policy);
++#else
+     if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
+                                userdataKeyGen(), &device_key))
+         return false;
+@@ -584,6 +593,7 @@ bool fscrypt_initialize_systemwide_keys() {
+     LOG(INFO) << "Wrote per boot key reference to:" << per_boot_ref_filename;
+ 
+     return true;
++#endif
+ }
+ 
+ static void remove_casefolding_from_folder(std::string const& folder, std::string const& leaf) {
+@@ -596,6 +606,7 @@ static void remove_casefolding_from_folder(std::string const& folder, std::strin
+             ->moveFolder(String16(original_folder.c_str()), String16(folder.c_str()));
+ }
+ 
++#ifndef RECOVERY_STORAGE
+ static bool prepare_special_dirs() {
+     // Ensure that /data/data and its "alias" /data/user/0 exist, and create the
+     // bind mount of /data/data onto /data/user/0.  This *should* happen in
+@@ -651,11 +662,17 @@ static bool prepare_special_dirs() {
+     }
+     return true;
+ }
++#endif
+ 
+ bool fscrypt_init_user0_done;
+ 
+ bool fscrypt_init_user0() {
+     LOG(DEBUG) << "fscrypt_init_user0";
++#ifdef RECOVERY_STORAGE
++    if (!IsFbeEnabled() || !de_key_exists(0) || !ce_key_exists(0)) return false;
++    fscrypt_init_user0_done = load_all_de_keys();
++    return fscrypt_init_user0_done;
++#else
+ 
+     if (IsFbeEnabled()) {
+         if (!prepare_dir(user_key_dir, 0700, AID_ROOT, AID_ROOT)) return false;
+@@ -687,6 +704,7 @@ bool fscrypt_init_user0() {
+ 
+     fscrypt_init_user0_done = true;
+     return true;
++#endif
+ }
+ 
+ // Creates the CE and DE keys for a new user.
+diff --git a/KeyStorage.cpp b/KeyStorage.cpp
+index 96836f0..02d9a6e 100644
+--- a/KeyStorage.cpp
++++ b/KeyStorage.cpp
+@@ -225,12 +225,14 @@ void DeferredCommitKeystoreKeys() {
+ 
+ // Returns true if the Keystore key in |dir| has already been upgraded and is
+ // pending being committed.  Assumes that key_upgrade_lock is held.
++#ifndef RECOVERY_STORAGE
+ static bool IsKeyCommitPending(const std::string& dir) {
+     for (const auto& dir_to_commit : key_dirs_to_commit) {
+         if (IsSameFile(dir, dir_to_commit)) return true;
+     }
+     return false;
+ }
++#endif
+ 
+ // Schedules the upgraded Keystore key in |dir| to be committed later.  Assumes
+ // that key_upgrade_lock is held and that a commit isn't already pending for the
+@@ -276,6 +278,7 @@ bool RenameKeyDir(const std::string& old_name, const std::string& new_name) {
+ // Deletes a leftover upgraded key, if present.  An upgraded key can be left
+ // over if an update failed, or if we rebooted before committing the key in a
+ // freak accident.  Either way, we can re-upgrade the key if we need to.
++#ifndef RECOVERY_STORAGE
+ static void DeleteUpgradedKey(Keystore& keystore, const std::string& path) {
+     if (pathExists(path)) {
+         LOG(DEBUG) << "Deleting leftover upgraded key " << path;
+@@ -293,6 +296,7 @@ static void DeleteUpgradedKey(Keystore& keystore, const std::string& path) {
+         }
+     }
+ }
++#endif
+ 
+ // Begins a Keystore operation using the key stored in |dir|.
+ static KeystoreOperation BeginKeystoreOp(Keystore& keystore, const std::string& dir,
+@@ -308,20 +312,31 @@ static KeystoreOperation BeginKeystoreOp(Keystore& keystore, const std::string&
+     std::lock_guard<std::mutex> lock(key_upgrade_lock);
+ 
+     std::string blob;
++#ifdef RECOVERY_STORAGE
++    bool already_upgraded = pathExists(upgraded_blob_file);
++#else
+     bool already_upgraded = IsKeyCommitPending(dir);
++#endif
+     if (already_upgraded) {
+         LOG(DEBUG)
+                 << blob_file
+                 << " was already upgraded and is waiting to be committed; using the upgraded blob";
+         if (!readFileToString(upgraded_blob_file, &blob)) return KeystoreOperation();
+     } else {
++#ifndef RECOVERY_STORAGE
+         DeleteUpgradedKey(keystore, upgraded_blob_file);
++#endif
+         if (!readFileToString(blob_file, &blob)) return KeystoreOperation();
+     }
+ 
+     auto opHandle = keystore.begin(blob, inParams, outParams);
+     if (!opHandle) return opHandle;
+ 
++#ifdef RECOVERY_STORAGE
++    // Use the operation's transient upgraded blob without committing it or
++    // deleting either persistent key. Android owns persistent key upgrades.
++    return opHandle;
++#endif
+     // If key blob wasn't upgraded, nothing left to do.
+     if (!opHandle.getUpgradedBlob()) return opHandle;
+ 
+diff --git a/MetadataCrypt.cpp b/MetadataCrypt.cpp
+index e435d7d..42f6d82 100644
+--- a/MetadataCrypt.cpp
++++ b/MetadataCrypt.cpp
+@@ -101,16 +101,20 @@ void defaultkey_precreate_dm_device() {
+ static bool mount_via_fs_mgr(const char* mount_point, const char* blk_device, bool needs_encrypt) {
+     // fs_mgr_do_mount runs fsck. Use setexeccon to run trusted
+     // partitions in the fsck domain.
++    #ifndef RECOVERY_STORAGE
+     if (setexeccon(android::vold::sFsckContext)) {
+         PLOG(ERROR) << "Failed to setexeccon";
+         return false;
+     }
++    #endif
+     auto mount_rc = fs_mgr_do_mount(&fstab_default, mount_point, blk_device,
+                                     android::vold::cp_needsCheckpoint(), needs_encrypt);
++    #ifndef RECOVERY_STORAGE
+     if (setexeccon(nullptr)) {
+         PLOG(ERROR) << "Failed to clear setexeccon";
+         return false;
+     }
++    #endif
+     if (mount_rc != 0) {
+         LOG(ERROR) << "fs_mgr_do_mount failed with rc " << mount_rc;
+         return false;
+@@ -128,6 +132,9 @@ static bool read_key(const std::string& metadata_key_dir, const KeyGeneration& g
+     std::string sKey;
+     auto dir = metadata_key_dir + "/key";
+     LOG(DEBUG) << "metadata_key_dir/key: " << dir;
++#ifdef RECOVERY_STORAGE
++    return retrieveKey(dir, kEmptyAuthentication, key);
++#else
+     if (!MkdirsSync(dir, 0700)) return false;
+     auto in_dsu = android::base::GetBoolProperty("ro.gsid.image_running", false);
+     // !pathExists(dir) does not imply there's a factory reset when in DSU mode.
+@@ -144,6 +151,7 @@ static bool read_key(const std::string& metadata_key_dir, const KeyGeneration& g
+     }
+     auto temp = metadata_key_dir + "/tmp";
+     return retrieveOrGenerateKey(dir, temp, kEmptyAuthentication, gen, key);
++#endif
+ }
+ 
+ static bool get_number_of_sectors(const std::string& real_blkdev, uint64_t* nr_sec) {
+diff --git a/recovery/DefaultCredential.cpp b/recovery/DefaultCredential.cpp
+new file mode 100644
+index 0000000..e2dbc93
+--- /dev/null
++++ b/recovery/DefaultCredential.cpp
+@@ -0,0 +1,348 @@
++/*
++ * Copyright (C) 2026 The Android Open Source Project
++ * SPDX-License-Identifier: Apache-2.0
++ *
++ * Mirrors the LSKF protector and SP v2/v3 derivation in Android 17's
++ * SyntheticPasswordManager, SyntheticPasswordCrypto and SP800Derive.
++ */
++#include "DefaultCredential.h"
++
++#include <aidl/android/security/authorization/IKeystoreAuthorization.h>
++#include <android/hardware/gatekeeper/1.0/IGatekeeper.h>
++#include <endian.h>
++#include <hardware/hw_auth_token.h>
++#include <inttypes.h>
++#include <sys/stat.h>
++
++#include <array>
++#include <cerrno>
++#include <chrono>
++#include <cstring>
++#include <memory>
++#include <optional>
++#include <string>
++#include <thread>
++#include <vector>
++
++#include <android-base/file.h>
++#include <android-base/logging.h>
++#include <android-base/parseint.h>
++#include <android-base/stringprintf.h>
++#include <android/binder_manager.h>
++#include <aidl/android/system/keystore2/IKeystoreService.h>
++#include <aidl/android/system/keystore2/IKeystoreSecurityLevel.h>
++#include <aidl/android/system/keystore2/IKeystoreOperation.h>
++#include <aidl/android/system/keystore2/Domain.h>
++#include <aidl/android/hardware/security/keymint/KeyParameter.h>
++#include <openssl/crypto.h>
++#include <openssl/evp.h>
++#include <openssl/hmac.h>
++#include <openssl/sha.h>
++#include <sqlite3.h>
++
++namespace ks = aidl::android::system::keystore2;
++namespace km = aidl::android::hardware::security::keymint;
++
++namespace {
++struct SensitiveBytes {
++    std::vector<uint8_t> bytes;
++    ~SensitiveBytes() { OPENSSL_cleanse(bytes.data(), bytes.size()); }
++};
++
++std::vector<uint8_t> PersonalizedHash(const std::string& label,
++                                     const std::vector<uint8_t>& input) {
++    if (label.size() > 128) return {};
++    std::array<uint8_t, 128> prefix {};
++    memcpy(prefix.data(), label.data(), label.size());
++    SHA512_CTX ctx;
++    SHA512_Init(&ctx);
++    SHA512_Update(&ctx, prefix.data(), prefix.size());
++    SHA512_Update(&ctx, input.data(), input.size());
++    std::vector<uint8_t> hash(SHA512_DIGEST_LENGTH);
++    SHA512_Final(hash.data(), &ctx);
++    OPENSSL_cleanse(&ctx, sizeof(ctx));
++    return hash;
++}
++
++bool ReadState(const std::string& path, std::vector<uint8_t>* output) {
++    struct stat st {};
++    if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode) ||
++        st.st_size < 0 || st.st_size > 128 * 1024) return false;
++    std::string contents;
++    if (!android::base::ReadFileToString(path, &contents)) return false;
++    output->assign(contents.begin(), contents.end());
++    OPENSSL_cleanse(contents.data(), contents.size());
++    return true;
++}
++
++bool ReadProtector(uint64_t* protector) {
++    sqlite3* database = nullptr;
++    if (sqlite3_open_v2("/tmp/recovery-locksettings/locksettings.db", &database,
++                        SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK) {
++        if (database) sqlite3_close(database);
++        return false;
++    }
++    sqlite3_stmt* statement = nullptr;
++    bool result = false;
++    if (sqlite3_prepare_v2(database,
++        "SELECT value FROM locksettings WHERE name='sp-handle' AND user=0", -1,
++        &statement, nullptr) == SQLITE_OK && sqlite3_step(statement) == SQLITE_ROW) {
++        const auto value = sqlite3_column_text(statement, 0);
++        int64_t signed_id;
++        if (value && android::base::ParseInt(reinterpret_cast<const char*>(value), &signed_id)
++            && signed_id != 0) {
++            *protector = static_cast<uint64_t>(signed_id);
++            result = true;
++        }
++    }
++    sqlite3_finalize(statement);
++    sqlite3_close(database);
++    return result;
++}
++
++bool SoftwareDecrypt(const std::vector<uint8_t>& protector_secret,
++                     const std::vector<uint8_t>& encrypted, std::vector<uint8_t>* plaintext) {
++    if (encrypted.size() < 12 + 16) return false;
++    SensitiveBytes key {PersonalizedHash("application-id", protector_secret)};
++    if (key.bytes.size() < 32) return false;
++    std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)>
++        ctx(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
++    if (!ctx || EVP_DecryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr,
++                                  key.bytes.data(), encrypted.data()) != 1) return false;
++    const auto length = encrypted.size() - 12 - 16;
++    plaintext->resize(length + 16);
++    int produced = 0, tail = 0;
++    if (EVP_DecryptUpdate(ctx.get(), plaintext->data(), &produced,
++                          encrypted.data() + 12, length) != 1 ||
++        EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_TAG, 16,
++                            const_cast<uint8_t*>(encrypted.data() + 12 + length)) != 1 ||
++        EVP_DecryptFinal_ex(ctx.get(), plaintext->data() + produced, &tail) != 1) return false;
++    plaintext->resize(produced + tail);
++    return true;
++}
++
++bool HardwareDecrypt(uint64_t protector, const std::vector<uint8_t>& encrypted,
++                     std::vector<uint8_t>* plaintext) {
++    if (encrypted.size() < 12 + 16) return false;
++    ndk::SpAIBinder binder(AServiceManager_checkService(
++        "android.system.keystore2.IKeystoreService/default"));
++    auto service = ks::IKeystoreService::fromBinder(binder);
++    if (!service) return false;
++    ks::KeyDescriptor descriptor;
++    descriptor.domain = ks::Domain::SELINUX;
++    descriptor.nspace = 103;  // KeyProperties.NAMESPACE_LOCKSETTINGS
++    descriptor.alias = android::base::StringPrintf("synthetic_password_%" PRIx64, protector);
++    ks::KeyEntryResponse entry;
++    if (!service->getKeyEntry(descriptor, &entry).isOk() || !entry.iSecurityLevel) return false;
++    std::vector<km::KeyParameter> parameters;
++    km::KeyParameter p;
++    p.tag = km::Tag::PURPOSE;
++    p.value = km::KeyParameterValue::make<km::KeyParameterValue::Tag::keyPurpose>(km::KeyPurpose::DECRYPT);
++    parameters.push_back(p);
++    p.tag = km::Tag::BLOCK_MODE;
++    p.value = km::KeyParameterValue::make<km::KeyParameterValue::Tag::blockMode>(km::BlockMode::GCM);
++    parameters.push_back(p);
++    p.tag = km::Tag::PADDING;
++    p.value = km::KeyParameterValue::make<km::KeyParameterValue::Tag::paddingMode>(km::PaddingMode::NONE);
++    parameters.push_back(p);
++    p.tag = km::Tag::MAC_LENGTH;
++    p.value = km::KeyParameterValue::make<km::KeyParameterValue::Tag::integer>(128);
++    parameters.push_back(p);
++    p.tag = km::Tag::NONCE;
++    p.value = km::KeyParameterValue::make<km::KeyParameterValue::Tag::blob>(
++        std::vector<uint8_t>(encrypted.begin(), encrypted.begin() + 12));
++    parameters.push_back(p);
++    ks::CreateOperationResponse operation;
++    if (!entry.iSecurityLevel->createOperation(entry.metadata.key, parameters, false, &operation).isOk()
++        || !operation.iOperation || operation.operationChallenge) {
++        if (operation.iOperation) operation.iOperation->abort();
++        return false;
++    }
++    std::optional<std::vector<uint8_t>> result;
++    const std::optional<std::vector<uint8_t>> input(
++        std::vector<uint8_t>(encrypted.begin() + 12, encrypted.end()));
++    if (!operation.iOperation->finish(input, std::nullopt, &result).isOk() || !result) {
++        operation.iOperation->abort();
++        return false;
++    }
++    *plaintext = std::move(*result);
++    return true;
++}
++
++std::vector<uint8_t> DeriveStorageSecret(uint8_t version, const std::vector<uint8_t>& sp) {
++    if (version == 2) return PersonalizedHash("fbe-key", sp);
++    if (version != 3) return {};
++    const std::string label = "fbe-key";
++    const std::string context = "android-synthetic-password-personalization-context";
++    std::vector<uint8_t> input {0, 0, 0, 1};
++    input.insert(input.end(), label.begin(), label.end());
++    input.push_back(0);
++    input.insert(input.end(), context.begin(), context.end());
++    const uint32_t context_bits = context.size() * 8;
++    for (int shift = 24; shift >= 0; shift -= 8) input.push_back(context_bits >> shift);
++    input.insert(input.end(), {0, 0, 1, 0});  // 256 output bits
++    std::vector<uint8_t> result(SHA256_DIGEST_LENGTH);
++    unsigned int length = result.size();
++    if (!HMAC(EVP_sha256(), sp.data(), sp.size(), input.data(), input.size(),
++               result.data(), &length) || length != result.size()) return {};
++    return result;
++}
++
++struct PasswordData {
++    int type = -2;
++    uint8_t log_n = 0, log_r = 0, log_p = 0;
++    std::vector<uint8_t> salt, handle;
++};
++
++bool ParsePasswordData(const std::vector<uint8_t>& data, PasswordData* pwd) {
++    size_t offset = 0;
++    auto integer = [&](uint32_t* value) {
++        if (data.size() - offset < 4) return false;
++        *value = 0;
++        for (int i = 0; i < 4; ++i) *value = (*value << 8) | data[offset++];
++        return true;
++    };
++    uint32_t type, size;
++    if (!integer(&type) || data.size() - offset < 3) return false;
++    pwd->type = static_cast<int16_t>(type);  // Android 14 beta compatibility.
++    pwd->log_n = data[offset++];
++    pwd->log_r = data[offset++];
++    pwd->log_p = data[offset++];
++    if (!integer(&size) || size == 0 || size > 64 || size > data.size() - offset) return false;
++    pwd->salt.assign(data.begin() + offset, data.begin() + offset + size);
++    offset += size;
++    if (!integer(&size) || size == 0 || size > 4096 || size > data.size() - offset) return false;
++    pwd->handle.assign(data.begin() + offset, data.begin() + offset + size);
++    offset += size;
++    return data.size() - offset == 0 || data.size() - offset == 4;
++}
++
++bool VerifyGatekeeper(const PasswordData& pwd, const std::vector<uint8_t>& stretched) {
++    using android::hardware::gatekeeper::V1_0::GatekeeperStatusCode;
++    using android::hardware::gatekeeper::V1_0::IGatekeeper;
++    auto gatekeeper = IGatekeeper::tryGetService();
++    for (int i = 0; !gatekeeper && i < 50; ++i) {
++        std::this_thread::sleep_for(std::chrono::milliseconds(100));
++        gatekeeper = IGatekeeper::tryGetService();
++    }
++    if (!gatekeeper) {
++        LOG(ERROR) << "Recovery Gatekeeper is unavailable";
++        return false;
++    }
++    SensitiveBytes password{PersonalizedHash("user-gk-authentication", stretched)}, token;
++    bool verified = false;
++    int response_code = -1;
++    auto result =
++            gatekeeper->verify(100000, 0, pwd.handle, password.bytes, [&](const auto& response) {
++                response_code = static_cast<int>(response.code);
++                if (response.code == GatekeeperStatusCode::ERROR_RETRY_TIMEOUT) {
++                    LOG(ERROR) << "Credential verification throttled for " << response.timeout
++                               << " ms";
++                    return;
++                }
++                verified = response.code == GatekeeperStatusCode::STATUS_OK ||
++                           response.code == GatekeeperStatusCode::STATUS_REENROLL;
++                if (verified) token.bytes.assign(response.data.begin(), response.data.end());
++            });
++    // Do not reenroll, delete users, or persist credential state from recovery.
++    if (!result.isOk() || !verified || token.bytes.size() != sizeof(hw_auth_token_t)) {
++        LOG(ERROR) << "Gatekeeper verification failed (status " << response_code << ", transport "
++                   << result.isOk() << ", token size " << token.bytes.size() << ")";
++        return false;
++    }
++    hw_auth_token_t raw;
++    memcpy(&raw, token.bytes.data(), sizeof(raw));
++    km::HardwareAuthToken auth;
++    auth.challenge = raw.challenge;
++    auth.userId = raw.user_id;
++    auth.authenticatorId = raw.authenticator_id;
++    auth.authenticatorType =
++            static_cast<km::HardwareAuthenticatorType>(be32toh(raw.authenticator_type));
++    auth.timestamp.milliSeconds = be64toh(raw.timestamp);
++    auth.mac.assign(raw.hmac, raw.hmac + sizeof(raw.hmac));
++    OPENSSL_cleanse(&raw, sizeof(raw));
++    auto service = aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(
++            ndk::SpAIBinder(AServiceManager_checkService("android.security.authorization")));
++    bool accepted = false;
++    if (service) {
++        const auto status = service->addAuthToken(auth);
++        accepted = status.isOk();
++        if (!accepted)
++            LOG(ERROR) << "Auth token delivery failed (exception " << status.getExceptionCode()
++                       << ", service " << status.getServiceSpecificError() << ")";
++    } else {
++        LOG(ERROR) << "Recovery authorization service unavailable";
++    }
++    OPENSSL_cleanse(auth.mac.data(), auth.mac.size());
++    return accepted;
++}
++}  // namespace
++
++int RecoveryCredentialType() {
++    uint64_t protector;
++    if (!ReadProtector(&protector)) return -2;
++    const auto prefix =
++            android::base::StringPrintf("/data/system_de/0/spblob/%016" PRIx64, protector);
++    struct stat st{};
++    if (stat((prefix + ".weaver").c_str(), &st) == 0) return -2;
++    if (stat((prefix + ".pwd").c_str(), &st) != 0) return errno == ENOENT ? -1 : -2;
++    SensitiveBytes data;
++    PasswordData pwd;
++    return ReadState(prefix + ".pwd", &data.bytes) && ParsePasswordData(data.bytes, &pwd) ? pwd.type
++                                                                                          : -2;
++}
++
++bool RecoveryCredentialSecret(const std::vector<uint8_t>& credential,
++                              std::vector<uint8_t>* secret) {
++    uint64_t protector = 0;
++    if (!ReadProtector(&protector)) return false;
++    const auto prefix = android::base::StringPrintf("/data/system_de/0/spblob/%016" PRIx64, protector);
++    struct stat st {};
++    if (stat((prefix + ".weaver").c_str(), &st) == 0) {
++        LOG(ERROR) << "Weaver protectors are not supported by this recovery path";
++        return false;
++    }
++    SensitiveBytes secdiscardable, blob, protector_secret, intermediate, sp;
++    if (!ReadState(prefix + ".secdis", &secdiscardable.bytes) ||
++        secdiscardable.bytes.size() != 16 * 1024 || !ReadState(prefix + ".spblob", &blob.bytes) ||
++        blob.bytes.size() < 2 || (blob.bytes[0] != 2 && blob.bytes[0] != 3) || blob.bytes[1] != 0) {
++        LOG(ERROR) << "Invalid synthetic password protector state";
++        return false;
++    }
++    protector_secret.bytes.resize(32, 0);
++    if (stat((prefix + ".pwd").c_str(), &st) == 0) {
++        SensitiveBytes serialized;
++        PasswordData pwd;
++        if (!ReadState(prefix + ".pwd", &serialized.bytes) ||
++            !ParsePasswordData(serialized.bytes, &pwd) || (pwd.type != 3 && pwd.type != 4) ||
++            credential.empty() || credential.size() > 64 || pwd.log_n > 20 || pwd.log_r > 8 ||
++            pwd.log_p > 8) {
++            LOG(ERROR) << "Invalid password derivation parameters";
++            return false;
++        }
++        const uint64_t n = 1ULL << pwd.log_n, r = 1ULL << pwd.log_r, p = 1ULL << pwd.log_p;
++        if (128 * n * r > 64 * 1024 * 1024 ||
++            EVP_PBE_scrypt(reinterpret_cast<const char*>(credential.data()), credential.size(),
++                           pwd.salt.data(), pwd.salt.size(), n, r, p, 64 * 1024 * 1024,
++                           protector_secret.bytes.data(), protector_secret.bytes.size()) != 1) {
++            LOG(ERROR) << "Password stretching failed";
++            return false;
++        }
++        if (!VerifyGatekeeper(pwd, protector_secret.bytes)) {
++            LOG(ERROR) << "Credential authentication failed";
++            return false;
++        }
++    } else {
++        if (errno != ENOENT || !credential.empty()) return false;
++        const std::string default_password = "default-password";
++        memcpy(protector_secret.bytes.data(), default_password.data(), default_password.size());
++    }
++    SensitiveBytes sec_hash {PersonalizedHash("secdiscardable-transform", secdiscardable.bytes)};
++    protector_secret.bytes.insert(protector_secret.bytes.end(), sec_hash.bytes.begin(), sec_hash.bytes.end());
++    const std::vector<uint8_t> encrypted(blob.bytes.begin() + 2, blob.bytes.end());
++    if (!HardwareDecrypt(protector, encrypted, &intermediate.bytes) ||
++        !SoftwareDecrypt(protector_secret.bytes, intermediate.bytes, &sp.bytes) || sp.bytes.size() != 128)
++        return false;
++    *secret = DeriveStorageSecret(blob.bytes[0], sp.bytes);
++    return !secret->empty();
++}
+diff --git a/recovery/DefaultCredential.h b/recovery/DefaultCredential.h
+new file mode 100644
+index 0000000..a3e755c
+--- /dev/null
++++ b/recovery/DefaultCredential.h
+@@ -0,0 +1,7 @@
++/* Copyright (C) 2026 The Android Open Source Project
++ * SPDX-License-Identifier: Apache-2.0 */
++#pragma once
++#include <cstdint>
++#include <vector>
++int RecoveryCredentialType();
++bool RecoveryCredentialSecret(const std::vector<uint8_t>& credential, std::vector<uint8_t>* secret);
+diff --git a/recovery/RecoveryStorage.cpp b/recovery/RecoveryStorage.cpp
+new file mode 100644
+index 0000000..1b629f0
+--- /dev/null
++++ b/recovery/RecoveryStorage.cpp
+@@ -0,0 +1,235 @@
++/* Copyright (C) 2026 The Android Open Source Project
++ * SPDX-License-Identifier: Apache-2.0 */
++#include "DefaultCredential.h"
++#include "FsCrypt.h"
++#include "MetadataCrypt.h"
++#include "Utils.h"
++#include "VoldUtil.h"
++
++#include <fcntl.h>
++#include <linux/fscrypt.h>
++#include <sys/ioctl.h>
++#include <sys/mount.h>
++#include <sys/prctl.h>
++#include <signal.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <array>
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <cstring>
++#include <string>
++#include <thread>
++#include <vector>
++
++#include <android-base/file.h>
++#include <android-base/logging.h>
++#include <android-base/properties.h>
++#include <android-base/scopeguard.h>
++#include <android-base/unique_fd.h>
++#include <android/binder_manager.h>
++#include <android/binder_auto_utils.h>
++#include <cutils/fs.h>
++#include <fstab/fstab.h>
++#include <openssl/crypto.h>
++#include <private/android_filesystem_config.h>
++#include <selinux/android.h>
++
++namespace {
++using android::base::GetProperty;
++using android::base::SetProperty;
++
++bool IsStorageUnlocked() {
++    android::base::unique_fd directory(open("/data/media/0", O_RDONLY | O_DIRECTORY | O_CLOEXEC));
++    if (directory < 0) return false;
++    fscrypt_get_policy_ex_arg policy {};
++    policy.policy_size = sizeof(policy.policy);
++    if (ioctl(directory.get(), FS_IOC_GET_ENCRYPTION_POLICY_EX, &policy) != 0 ||
++        policy.policy.version != FSCRYPT_POLICY_V2) return false;
++    fscrypt_get_key_status_arg status {};
++    status.key_spec.type = FSCRYPT_KEY_SPEC_TYPE_IDENTIFIER;
++    memcpy(status.key_spec.u.identifier, policy.policy.v2.master_key_identifier,
++           FSCRYPT_KEY_IDENTIFIER_SIZE);
++    return ioctl(directory.get(), FS_IOC_GET_ENCRYPTION_KEY_STATUS, &status) == 0 &&
++           status.status == FSCRYPT_KEY_STATUS_PRESENT;
++}
++
++bool WaitKeystore(bool running) {
++    for (int i = 0; i < 100; ++i) {
++        ndk::SpAIBinder binder(AServiceManager_checkService(
++            "android.system.keystore2.IKeystoreService/default"));
++        if (static_cast<bool>(binder.get()) == running) return true;
++        std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    }
++    return false;
++}
++
++bool StartKeystore() {
++    // Keystore defers irreversible hardware-key garbage collection until
++    // Android boot completes. Never start the snapshot service after that phase.
++    if (android::base::GetBoolProperty("sys.boot_completed", false)) return false;
++    if (!SetProperty("ctl.start", "keystore2-recovery")) return false;
++    if (WaitKeystore(true)) return true;
++    SetProperty("ctl.stop", "keystore2-recovery");
++    return false;
++}
++
++bool StopRecoveryCryptoServices() {
++    bool success = true;
++    for (const char* service :
++         {"keystore2-recovery", "recovery-gatekeeper", "recovery-keymaster", "recovery-qseecomd"}) {
++        if (std::string(service) == "recovery-gatekeeper" &&
++            GetProperty("init.svc.recovery-gatekeeper", "").empty())
++            continue;
++        const bool stopped = SetProperty("ctl.stop", service);
++        const bool exited = stopped && android::base::WaitForProperty(
++            std::string("init.svc.") + service, "stopped", std::chrono::seconds(5));
++        success = exited && success;
++    }
++    return success;
++}
++
++bool SnapshotDatabase(const std::string& source, const std::string& directory, uid_t owner) {
++    if (fs_prepare_dir(directory.c_str(), 0700, AID_ROOT, AID_ROOT) != 0) return false;
++    const auto filename = source.substr(source.rfind('/') + 1);
++    for (const std::string suffix : {"", "-wal", "-shm"}) {
++        if (unlink((directory + "/" + filename + suffix).c_str()) != 0 && errno != ENOENT)
++            return false;
++    }
++    for (const std::string suffix : {"", "-wal"}) {
++        const auto path = source + suffix;
++        android::base::unique_fd input(open(path.c_str(), O_RDONLY | O_CLOEXEC));
++        if (input < 0) {
++            if (!suffix.empty() && errno == ENOENT) continue;
++            return false;
++        }
++        struct stat st {};
++        if (fstat(input.get(), &st) != 0 || !S_ISREG(st.st_mode) ||
++            st.st_size < 0 || st.st_size > 512 * 1024 * 1024) return false;
++        const auto target = directory + "/" + source.substr(source.rfind('/') + 1) + suffix;
++        android::base::unique_fd output(open(target.c_str(), O_WRONLY | O_CREAT | O_TRUNC |
++                                             O_CLOEXEC | O_NOFOLLOW, 0600));
++        if (output < 0) return false;
++        std::array<char, 64 * 1024> buffer {};
++        for (off_t offset = 0; offset < st.st_size; offset += buffer.size()) {
++            const auto count = std::min<off_t>(buffer.size(), st.st_size - offset);
++            if (!android::base::ReadFullyAtOffset(input.get(), buffer.data(), count, offset) ||
++                !android::base::WriteFully(output.get(), buffer.data(), count)) return false;
++        }
++        if (fchown(output.get(), owner, owner) != 0 || fsync(output.get()) != 0) return false;
++    }
++    if (chown(directory.c_str(), owner, owner) != 0) return false;
++    return owner != AID_KEYSTORE || selinux_android_restorecon(directory.c_str(),
++                                                            SELINUX_ANDROID_RESTORECON_RECURSE) == 0;
++}
++
++bool ReadCredential(std::vector<uint8_t>* credential) {
++    android::base::unique_fd fd(
++            open("/tmp/recovery-credential", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
++    if (fd < 0) return errno == ENOENT;
++    struct stat st{};
++    if (fstat(fd.get(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != AID_ROOT ||
++        (st.st_mode & 0077) != 0 || st.st_nlink != 1 || st.st_size < 1 || st.st_size > 64)
++        return false;
++    credential->resize(st.st_size);
++    return android::base::ReadFully(fd.get(), credential->data(), credential->size());
++}
++
++bool InitializeExistingKeys() {
++    return fscrypt_initialize_systemwide_keys() && fscrypt_init_user0();
++}
++
++bool LoadFstab() {
++    if (!android::fs_mgr::ReadDefaultFstab(&fstab_default)) return false;
++    for (auto& entry : fstab_default) {
++        // Installation reads internal storage. Do not format, repair, or alter
++        // its contents as a side effect of mounting for decryption.
++        entry.fs_mgr_flags.formattable = false;
++        entry.fs_mgr_flags.check = false;
++        if (entry.mount_point == "/data") entry.flags |= MS_RDONLY;
++    }
++    if (GetProperty("ro.crypto.type", "").empty() && !SetProperty("ro.crypto.type", "file"))
++        return false;
++    return GetProperty("ro.crypto.type", "") == "file";
++}
++
++bool MountExistingData() {
++    auto entry = android::fs_mgr::GetEntryForMountPoint(&fstab_default, "/data");
++    if (!entry || entry->metadata_key_dir.empty() ||
++        access((entry->metadata_key_dir + "/key").c_str(), R_OK) != 0) return false;
++    android::fs_mgr::Fstab mounts;
++    if (!android::fs_mgr::ReadFstabFromFile("/proc/mounts", &mounts)) return false;
++    if (const auto mounted = android::fs_mgr::GetEntryForMountPoint(&mounts, "/data")) {
++        // A locked mount survives the first attempt. Reuse it for credential retries;
++        // never recreate its default-key mapping or remount it writable.
++        return mounted->fs_type == entry->fs_type && (mounted->flags & MS_RDONLY) &&
++               InitializeExistingKeys();
++    }
++    return android::vold::fscrypt_mount_metadata_encrypted(entry->blk_device, "/data", false,
++        false, entry->fs_type, false, {}, {}, 0) && InitializeExistingKeys();
++}
++}  // namespace
++
++int main(int argc, char** argv) {
++    android::base::InitLogging(argv, android::base::StderrLogger);
++    // Only a recovery ramdisk has this fstab. Never operate from normal Android.
++    if (access("/system/etc/recovery.fstab", R_OK) != 0 || !LoadFstab()) return 1;
++    if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || getppid() == 1) return 1;
++    alarm(90);
++    if (argc == 2 && std::string(argv[1]) == "--cleanup")
++        return StopRecoveryCryptoServices() ? 0 : 1;
++    if (argc == 2 && std::string(argv[1]) == "--mount") return MountExistingData() ? 0 : 1;
++    if (argc == 2 && std::string(argv[1]) == "--unlock") {
++        if (!InitializeExistingKeys()) return 1;
++        std::vector<uint8_t> secret;
++        std::vector<uint8_t> credential;
++        const bool derived =
++                ReadCredential(&credential) && RecoveryCredentialSecret(credential, &secret);
++        OPENSSL_cleanse(credential.data(), credential.size());
++        const bool unlocked = derived && fscrypt_unlock_ce_storage(0, secret);
++        OPENSSL_cleanse(secret.data(), secret.size());
++        return unlocked && IsStorageUnlocked() ? 0 : 1;
++    }
++    if (argc != 1) return 1;
++    if (IsStorageUnlocked()) return 0;
++    auto cleanup = android::base::make_scope_guard([] { StopRecoveryCryptoServices(); });
++    if (!SetProperty("ctl.start", "hwservicemanager-recovery") ||
++        !android::base::WaitForProperty("hwservicemanager.ready", "true", std::chrono::seconds(10)))
++        return 1;
++    if (!SetProperty("ctl.start", "recovery-qseecomd") ||
++        !android::base::WaitForProperty("vendor.sys.listeners.registered", "true",
++                                       std::chrono::seconds(10)) ||
++        !SetProperty("ctl.start", "recovery-keymaster")) return 1;
++    if (fs_prepare_dir("/tmp/recovery-keystore", 0700, AID_KEYSTORE, AID_KEYSTORE) != 0 ||
++        selinux_android_restorecon("/tmp/recovery-keystore", SELINUX_ANDROID_RESTORECON_RECURSE) != 0 ||
++        !StartKeystore()) return 1;
++    const auto mount_result = android::vold::ForkExecvp({argv[0], "--mount"});
++    SetProperty("ctl.stop", "keystore2-recovery");
++    if (!WaitKeystore(false) || mount_result != 0) return 1;
++    // Work with ephemeral copies, including SQLite's WAL. No keystore schema
++    // migration or locksettings database write touches the user's originals.
++    if (!SnapshotDatabase("/data/misc/keystore/persistent.sqlite", "/tmp/recovery-keystore", AID_KEYSTORE) ||
++        !SnapshotDatabase("/data/system/locksettings.db", "/tmp/recovery-locksettings", AID_ROOT) ||
++        !StartKeystore()) return 1;
++    const int type = RecoveryCredentialType();
++    if (type == 3 || type == 4) {
++        android::base::unique_fd marker(open("/tmp/recovery-credential-type",
++                                             O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW,
++                                             0600));
++        if (marker < 0 || !android::base::WriteStringToFd(std::to_string(type), marker.get()))
++            return 1;
++        // Exit 2 asks recovery to collect a credential; it is not a mount error.
++        if (access("/tmp/recovery-credential", R_OK) != 0) return errno == ENOENT ? 2 : 1;
++        if (!SetProperty("ctl.start", "recovery-gatekeeper")) return 1;
++    } else if (type != -1) {
++        LOG(ERROR) << "Unsupported storage credential protector";
++        return 1;
++    } else {
++        unlink("/tmp/recovery-credential-type");
++    }
++    const auto unlock_result = android::vold::ForkExecvp({argv[0], "--unlock"});
++    SetProperty("ctl.stop", "keystore2-recovery");
++    return unlock_result == 0 && IsStorageUnlocked() ? 0 : 1;
++}

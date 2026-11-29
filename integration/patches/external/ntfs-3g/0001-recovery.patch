@@ -1,0 +1,25 @@
+From 4dab2a170adaa5021995484571a91c46a4ebd0ee Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] ntfs-3g: Enable the recovery mount helper
+
+Expose the existing NTFS mount helper as a recovery variant for external storage.
+
+Change-Id: I0d44f08a42b7fdf05831ff139fac32061f20c4f3
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index aef32e0d..c0ab3dc8 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -18,6 +18,7 @@
+ 
+ cc_defaults {
+     name: "ntfs-3g_defaults",
++    recovery_available: true,
+ 
+     cflags: [
+         "-Wno-error",

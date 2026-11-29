@@ -1,0 +1,25 @@
+From ec6dc3e90120f9cdc8b8b273f001e87af0d12325 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] f2fs: Enable sparse-block helpers in recovery
+
+Expose libf2fs_sparseblock to the recovery variant of vold for metadata-encrypted filesystem mounting.
+
+Change-Id: I10efa3c9bb025b83a9b4011f5c42daf3ba6a6907
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ f2fs_utils/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/f2fs_utils/Android.bp b/f2fs_utils/Android.bp
+index e27e28ca..57c79dd7 100644
+--- a/f2fs_utils/Android.bp
++++ b/f2fs_utils/Android.bp
+@@ -19,6 +19,7 @@ license {
+ 
+ cc_library_shared {
+     name: "libf2fs_sparseblock",
++    recovery_available: true,
+     cflags: ["-Werror"],
+ 
+     srcs: ["f2fs_sparseblock.c"],

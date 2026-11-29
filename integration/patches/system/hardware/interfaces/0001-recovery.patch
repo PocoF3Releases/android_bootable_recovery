@@ -1,0 +1,65 @@
+From f96e90a520d54d5cfe0293f2a9a2c07777f17e56 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] system interfaces: Enable Keystore2 and vold recovery
+ variants
+
+Expose Keystore2, vold, suspend interfaces and suspend service flags to the recovery dependency graph.
+
+Change-Id: Id753a0093e0b02ac3f6d201eb32420e0b4fbd300
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ keystore2/aidl/Android.bp       | 1 +
+ suspend/aidl/Android.bp         | 1 +
+ suspend/aidl/default/Android.bp | 1 +
+ vold/Android.bp                 | 1 +
+ 4 files changed, 4 insertions(+)
+
+diff --git a/keystore2/aidl/Android.bp b/keystore2/aidl/Android.bp
+index f08e245..0a9de89 100644
+--- a/keystore2/aidl/Android.bp
++++ b/keystore2/aidl/Android.bp
+@@ -18,6 +18,7 @@ package {
+ 
+ aidl_interface {
+     name: "android.system.keystore2",
++    recovery_available: true,
+     vendor_available: true,
+     srcs: ["android/system/keystore2/*.aidl"],
+     defaults: ["android.hardware.security.keymint-latest-defaults"],
+diff --git a/suspend/aidl/Android.bp b/suspend/aidl/Android.bp
+index 088f11d..5cf45a6 100644
+--- a/suspend/aidl/Android.bp
++++ b/suspend/aidl/Android.bp
+@@ -43,6 +43,7 @@ aidl_interface {
+ 
+ aidl_interface {
+     name: "android.system.suspend",
++    recovery_available: true,
+     vendor_available: true,
+     stability: "vintf",
+     srcs: [
+diff --git a/suspend/aidl/default/Android.bp b/suspend/aidl/default/Android.bp
+index ff47955..3abbb8f 100644
+--- a/suspend/aidl/default/Android.bp
++++ b/suspend/aidl/default/Android.bp
+@@ -234,6 +234,7 @@ aconfig_declarations {
+ 
+ cc_aconfig_library {
+     name: "suspend_service_flags_c_lib",
++    recovery_available: true,
+     aconfig_declarations: "suspend_service_flags",
+     min_sdk_version: "35",
+     vendor_available: true,
+diff --git a/vold/Android.bp b/vold/Android.bp
+index f2d167a..1e54103 100644
+--- a/vold/Android.bp
++++ b/vold/Android.bp
+@@ -4,6 +4,7 @@ package {
+ 
+ aidl_interface {
+     name: "android.system.vold",
++    recovery_available: true,
+     vendor_available: true,
+     stability: "vintf",
+     host_supported: true,

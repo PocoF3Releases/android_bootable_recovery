@@ -1,0 +1,25 @@
+From a6f212cfd3939db4f214acf28431361aaa444940 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:36 +0000
+Subject: [PATCH] aidl: Enable analyzer support for recovery interfaces
+
+Expose aidl-analyzer-main to generated recovery AIDL interface dependencies.
+
+Change-Id: I10527d5ad4b1a80198458bbfde9f034132e22002
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index c8a448f4..90a81d84 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -1181,6 +1181,7 @@ rust_test {
+ 
+ cc_library_static {
+     name: "aidl-analyzer-main",
++    recovery_available: true,
+     host_supported: true,
+     vendor_available: true,
+     shared_libs: [

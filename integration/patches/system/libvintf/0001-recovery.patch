@@ -1,0 +1,34 @@
+From f9beb4d0713b22b7afda414d73e0be5102fc7397 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:36 +0000
+Subject: [PATCH] libvintf: Load recovery HAL fragments as framework services
+
+Normalize fragments installed under recovery system to the framework manifest schema. Restrict this behavior to recovery builds; normal Android manifest validation is unchanged.
+
+Change-Id: I99c7cf5e6d6707d9d518811a54a145f03e2c26d4
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ VintfObject.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/VintfObject.cpp b/VintfObject.cpp
+index 3ccaffa..147c394 100644
+--- a/VintfObject.cpp
++++ b/VintfObject.cpp
+@@ -460,8 +460,15 @@ status_t VintfObject::fetchDeviceMatrix(CompatibilityMatrix* out, std::string* e
+ status_t VintfObject::fetchUnfilteredFrameworkHalManifest(HalManifest* out, std::string* error) {
+     auto systemEtcStatus = fetchOneHalManifest(kSystemManifest, out, error);
+     if (systemEtcStatus == OK) {
++        // Recovery installs its HAL fragments under /system, including
++        // device-type fragments. Treat them as recovery framework services.
++#if defined(__ANDROID_RECOVERY__)
++        constexpr bool forceSchemaType = true;
++#else
++        constexpr bool forceSchemaType = false;
++#endif
+         auto dirStatus = addDirectoryManifests(kSystemManifestFragmentDir, out,
+-                                               false /* forceSchemaType */, error);
++                                               forceSchemaType, error);
+         if (dirStatus != OK) {
+             return dirStatus;
+         }

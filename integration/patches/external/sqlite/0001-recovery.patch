@@ -1,0 +1,58 @@
+From 1cd2c86dc702da88a22dd1f038586952163f6350 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] sqlite: Enable no-ICU recovery database libraries
+
+Expose the Android SQLite support and static no-ICU SQLite library to recovery for temporary keystore and locksettings database snapshots.
+
+Change-Id: I04ba8c2fa249f8717b21db59bf723ceeafad6e22
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ android/Android.bp | 1 +
+ dist/Android.bp    | 7 +++++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/android/Android.bp b/android/Android.bp
+index cc18187..b093733 100644
+--- a/android/Android.bp
++++ b/android/Android.bp
+@@ -104,6 +104,7 @@ cc_library_static {
+ // MB) is not desirable, like microdroid.
+ cc_library_static {
+     name: "libsqlite3_android_noicu",
++    recovery_available: true,
+     defaults: ["libsqlite3_android_defaults"],
+     // Not define SQLITE_ENABLE_ICU
+     apex_available: [
+diff --git a/dist/Android.bp b/dist/Android.bp
+index d10c8bb..08df318 100644
+--- a/dist/Android.bp
++++ b/dist/Android.bp
+@@ -141,6 +141,7 @@ cc_defaults {
+ 
+ cc_library {
+     name: "libsqlite",
++    recovery_available: true,
+     defaults: [
+         "sqlite-defaults",
+         "release_package_libsqlite3_library_defaults",
+@@ -150,6 +151,11 @@ cc_library {
+     native_bridge_supported: true,
+ 
+     target: {
++        recovery: {
++            cflags: ["-USQLITE_ENABLE_ICU"],
++            exclude_shared_libs: ["libandroidicu"],
++            exclude_static_libs: ["libsqlite3_android"],
++        },
+         android: {
+             shared_libs: [
+                 "libdl",
+@@ -206,6 +212,7 @@ cc_library {
+ // desirable, like microdroid.
+ cc_library_static {
+     name: "libsqlite_static_noicu",
++    recovery_available: true,
+     defaults: [
+         "sqlite-defaults",
+         "release_package_libsqlite3_library_defaults",

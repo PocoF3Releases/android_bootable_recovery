@@ -1,0 +1,277 @@
+From 82e746fcc0b41d91a446d9effd4b0b595a6202f3 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Wed, 14 Oct 2026 03:52:04 +0000
+Subject: [PATCH] sepolicy: Enable enforcing recovery storage unlocking
+
+Allow read-only recovery storage unlocking and enable the enforcing
+recovery credential services.
+
+Combined changes:
+- sepolicy: Allow read-only recovery storage unlocking
+- sepolicy: Enable enforcing recovery credential services
+
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ contexts/Android.bp       |  2 ++
+ private/domain.te         |  2 ++
+ private/file.te           |  3 +++
+ private/file_contexts     |  4 ++++
+ private/init.te           |  5 ++++
+ private/keystore.te       |  8 +++----
+ private/property.te       |  3 +++
+ private/property_contexts | 11 +++++++++
+ private/recovery.te       | 48 +++++++++++++++++++++++++++++++++++++++
+ private/vold.te           |  7 ++++++
+ 10 files changed, 89 insertions(+), 4 deletions(-)
+
+diff --git a/contexts/Android.bp b/contexts/Android.bp
+index dcaf3b4ad..8b72580e2 100644
+--- a/contexts/Android.bp
++++ b/contexts/Android.bp
+@@ -180,6 +180,7 @@ file_contexts {
+ 
+ hwservice_contexts {
+     name: "plat_hwservice_contexts",
++    recovery_available: true,
+     defaults: ["contexts_flags_defaults"],
+     srcs: [":hwservice_contexts_files{.plat_private}"],
+ }
+@@ -401,6 +402,7 @@ service_contexts {
+ 
+ keystore2_key_contexts {
+     name: "plat_keystore2_key_contexts",
++    recovery_available: true,
+     defaults: ["contexts_flags_defaults"],
+     srcs: [":keystore2_key_contexts_files{.plat_private}"],
+ }
+diff --git a/private/domain.te b/private/domain.te
+index b560d6ef6..0aa30e74c 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -1615,6 +1615,7 @@ userdebug_or_eng(`
+ # Platform must not have access to /mnt/vendor.
+ neverallow {
+   coredomain
++  recovery_only(`-recovery')
+   -init
+   -ueventd
+   -vold
+@@ -2278,6 +2279,7 @@ neverallow * { -domain }:binder *;
+ # labeled system or vendor (/product and /vendor respectively).
+ neverallow {
+   domain
++  recovery_only(`-recovery')
+   -dexopt_chroot_setup
+   -init
+   userdebug_or_eng(`-overlay_remounter')
+diff --git a/private/file.te b/private/file.te
+index 76160f144..7874149d9 100644
+--- a/private/file.te
++++ b/private/file.te
+@@ -290,3 +290,6 @@ type uid_allowlist_policy, file_type;
+ 
+ # /sys/module/binder/parameters/impl
+ type sysfs_binder_impl, fs_type, sysfs_type;
++
++# Ephemeral database copies used only by the recovery keystore service.
++type recovery_keystore_file, file_type;
+diff --git a/private/file_contexts b/private/file_contexts
+index 3d28b0f16..a22b7a1a8 100644
+--- a/private/file_contexts
++++ b/private/file_contexts
+@@ -311,6 +311,7 @@
+ /system/bin/credstore	u:object_r:credstore_exec:s0
+ /system/bin/keystore	u:object_r:keystore_exec:s0
+ /system/bin/keystore2	u:object_r:keystore_exec:s0
++/system/bin/hwservicemanager u:object_r:hwservicemanager_exec:s0
+ /system/bin/fingerprintd u:object_r:fingerprintd_exec:s0
+ /system/bin/gatekeeperd u:object_r:gatekeeperd_exec:s0
+ /system/bin/crash_dump32 u:object_r:crash_dump_exec:s0
+@@ -1002,3 +1003,6 @@
+ #############################
+ # For casefolding_remover
+ /system/bin/casefolding_remover u:object_r:casefolding_remover_exec:s0
++
++# Recovery keeps key database snapshots in volatile memory only.
++/tmp/recovery-keystore(/.*)? u:object_r:recovery_keystore_file:s0
+diff --git a/private/init.te b/private/init.te
+index ae72749ee..2620529e0 100644
+--- a/private/init.te
++++ b/private/init.te
+@@ -19,6 +19,11 @@ recovery_only(`
+   domain_trans(init, rootfs, recovery)
+   domain_trans(init, rootfs, linkerconfig)
+   domain_trans(init, rootfs, servicemanager)
++  # Native recovery crypto services execute from the ramdisk rootfs.
++  domain_trans(init, rootfs, hwservicemanager)
++  domain_trans(init, rootfs, keystore)
++  # Read recovery VINTF fragment directories and ramdisk service configuration.
++  allow { hwservicemanager keystore } rootfs:dir r_dir_perms;
+   domain_trans(init, rootfs, snapuserd)
+ ')
+ domain_trans(init, shell_exec, shell)
+diff --git a/private/keystore.te b/private/keystore.te
+index fa9ab61b4..f4ab2804f 100644
+--- a/private/keystore.te
++++ b/private/keystore.te
+@@ -100,11 +100,11 @@ get_prop(keystore, keystore_config_prop)
+ ### Protect ourself from others
+ ###
+ 
+-neverallow { domain -keystore } keystore_data_file:dir ~{ open create read getattr setattr search relabelto ioctl };
+-neverallow { domain -keystore } keystore_data_file:notdevfile_class_set ~{ relabelto getattr };
++neverallow { domain -keystore recovery_only(`-recovery') } keystore_data_file:dir ~{ open create read getattr setattr search relabelto ioctl };
++neverallow { domain -keystore recovery_only(`-recovery') } keystore_data_file:notdevfile_class_set ~{ relabelto getattr };
+ 
+-neverallow { domain -keystore -init } keystore_data_file:dir *;
+-neverallow { domain -keystore -init } keystore_data_file:notdevfile_class_set *;
++neverallow { domain -keystore -init recovery_only(`-recovery') } keystore_data_file:dir *;
++neverallow { domain -keystore -init recovery_only(`-recovery') } keystore_data_file:notdevfile_class_set *;
+ 
+ neverallow * keystore:process ptrace;
+ 
+diff --git a/private/property.te b/private/property.te
+index baf5dce85..734f40022 100644
+--- a/private/property.te
++++ b/private/property.te
+@@ -918,3 +918,6 @@ neverallow {
+     -init
+     -statsd
+ } statsd_atoms_list_version_prop:property_service set;
++
++# Recovery-only ephemeral key service controller.
++system_restricted_prop(ctl_recovery_storage_prop)
+diff --git a/private/property_contexts b/private/property_contexts
+index 38f3fea1e..57eb1d028 100644
+--- a/private/property_contexts
++++ b/private/property_contexts
+@@ -1964,3 +1964,14 @@ service.aiseal. u:object_r:aiseal_prop:s0
+ 
+ # Wear dynamic thermal profile property
+ thermal.dynamic_config_profile    u:object_r:thermal_profile_prop:s0 exact enum default setup kids_setup kids
++
++ctl.start$keystore2-recovery u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.stop$keystore2-recovery u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.start$recovery-qseecomd u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.stop$recovery-qseecomd u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.start$recovery-keymaster u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.stop$recovery-keymaster u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.start$hwservicemanager-recovery u:object_r:ctl_recovery_storage_prop:s0 exact string
++
++ctl.start$recovery-gatekeeper u:object_r:ctl_recovery_storage_prop:s0 exact string
++ctl.stop$recovery-gatekeeper u:object_r:ctl_recovery_storage_prop:s0 exact string
+diff --git a/private/recovery.te b/private/recovery.te
+index f2d800812..9c2d8bf27 100644
+--- a/private/recovery.te
++++ b/private/recovery.te
+@@ -3,6 +3,54 @@ typeattribute recovery coredomain;
+ # The allow rules are only included in the recovery policy.
+ # Otherwise recovery is only allowed the domain rules.
+ recovery_only(`
++  # Vendor crypto HALs load the ramdisk dynamic linker and shared libraries.
++  r_dir_file({ tee hal_keymaster_server hal_gatekeeper_server }, rootfs)
++  allow { tee hal_keymaster_server hal_gatekeeper_server } rootfs:file execute;
++
++  # Native storage helper uses existing keys and ephemeral database snapshots.
++  binder_call(recovery, keystore)
++  # Binderized verification only; passthrough HAL attributes grant data writes.
++  typeattribute recovery hal_gatekeeper_client;
++  hwbinder_use(recovery)
++  allow recovery authorization_service:service_manager find;
++  allow recovery keystore:keystore2 add_auth;
++  allow recovery self:key { write search setattr };
++  allow recovery keystore_service:service_manager find;
++  allow recovery vold_key:keystore2_key {
++    get_info use manage_blob req_forced_op convert_storage_key_to_ephemeral
++  };
++  allow recovery locksettings_key:keystore2_key { get_info use };
++  allow recovery keystore_data_file:dir r_dir_perms;
++  allow recovery keystore_data_file:file r_file_perms;
++  allow recovery recovery_keystore_file:dir create_dir_perms;
++  allow recovery recovery_keystore_file:file create_file_perms;
++  allow keystore recovery_keystore_file:dir create_dir_perms;
++  allow keystore recovery_keystore_file:file create_file_perms;
++  set_prop(recovery, vold_prop)
++  set_prop(recovery, vold_status_prop)
++  allow recovery vold_metadata_file:dir r_dir_perms;
++  allow recovery vold_metadata_file:file r_file_perms;
++  neverallow recovery vold_metadata_file:dir ~r_dir_perms;
++  neverallow recovery vold_metadata_file:file ~r_file_perms;
++  r_dir_file(recovery, vold_data_file)
++  r_dir_file(recovery, unencrypted_data_file)
++  r_dir_file(recovery, system_data_file)
++  allow recovery system_userdir_file:dir { getattr search };
++  r_dir_file(recovery, media_rw_data_file)
++  allow recovery system_data_root_file:dir { r_dir_perms mounton };
++  allowxperm recovery system_data_root_file:dir ioctl {
++    FS_IOC_ADD_ENCRYPTION_KEY FS_IOC_GET_ENCRYPTION_KEY_STATUS
++  };
++  allowxperm recovery media_rw_data_file:dir ioctl {
++    FS_IOC_GET_ENCRYPTION_POLICY_EX FS_IOC_GET_ENCRYPTION_KEY_STATUS
++  };
++  neverallow recovery vold_data_file:dir ~r_dir_perms;
++  neverallow recovery vold_data_file:file ~r_file_perms;
++  neverallowxperm recovery data_file_type:dir ioctl FS_IOC_REMOVE_ENCRYPTION_KEY;
++  allow recovery tmpfs:dir relabelfrom;
++  allow recovery recovery_keystore_file:dir relabelto;
++  set_prop(recovery, ctl_recovery_storage_prop)
++
+   # Reboot the device
+   set_prop(recovery, powerctl_prop)
+ 
+diff --git a/private/vold.te b/private/vold.te
+index 84124ab5a..eecd4d067 100644
+--- a/private/vold.te
++++ b/private/vold.te
+@@ -429,16 +429,19 @@ neverallowxperm {
+ neverallowxperm {
+   domain
+   -vold
++  recovery_only(`-recovery')
+ } data_file_type:dir ioctl { FS_IOC_ADD_ENCRYPTION_KEY FS_IOC_REMOVE_ENCRYPTION_KEY FS_IOC_GET_ENCRYPTION_KEY_STATUS };
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -vold
+     -vold_prepare_subdirs
+ } vold_data_file:dir ~{ open create read getattr setattr search relabelfrom relabelto ioctl };
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -init
+     -vold
+     -vold_prepare_subdirs
+@@ -446,6 +449,7 @@ neverallow {
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -apexd
+     -init
+     -vold
+@@ -453,6 +457,7 @@ neverallow {
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -kernel
+     -vold
+     -vold_prepare_subdirs
+@@ -460,6 +465,7 @@ neverallow {
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -apexd
+     -init
+     -vold
+@@ -468,6 +474,7 @@ neverallow {
+ 
+ neverallow {
+     domain
++    recovery_only(`-recovery')
+     -apexd
+     -init
+     -kernel
