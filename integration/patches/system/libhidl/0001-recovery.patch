@@ -1,0 +1,29 @@
+From baf7a07f57fdeea4df1d18126e0b9ada13f2783c Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] libhidl: Use binderized HALs when recovery starts
+ hwservicemanager
+
+Keep passthrough lookup for minimal recovery environments. Allow registered binderized vendor HALs when recovery has started its hardware service manager.
+
+Change-Id: I2d2c8625cc556b2354a637c821bcd2f5b9af1698
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ transport/ServiceManagement.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/transport/ServiceManagement.cpp b/transport/ServiceManagement.cpp
+index 84f7b67..d48b6f3 100644
+--- a/transport/ServiceManagement.cpp
++++ b/transport/ServiceManagement.cpp
+@@ -898,7 +898,9 @@ sp<::android::hidl::base::V1_0::IBase> getRawServiceInternal(const std::string&
+ 
+     sp<IServiceManager1_1> sm;
+     Transport transport = Transport::EMPTY;
+-    if (kIsRecovery) {
++    if (kIsRecovery && !android::base::GetBoolProperty("hwservicemanager.ready", false)) {
++        // Minimal recoveries use passthrough HALs. A recovery with a running
++        // hardware service manager can also consume vendor binderized HALs.
+         transport = Transport::PASSTHROUGH;
+     } else {
+         sm = defaultServiceManager1_1();

@@ -1,0 +1,25 @@
+From 4de6616351d0d9bf59650dcbe73e72b23c77a4c7 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] libcppbor: Enable the CBOR library in recovery
+
+Expose libcppbor to recovery crypto and remote-provisioning dependencies.
+
+Change-Id: I62c1a86ab14239e1adc9aa397f9a1b7aa048e011
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 3ce158c..1dbf51c 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -41,6 +41,7 @@ cc_defaults {
+ 
+ cc_library {
+     name: "libcppbor",
++    recovery_available: true,
+     defaults: [
+         "libcppbor_defaults",
+     ],

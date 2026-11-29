@@ -1,0 +1,33 @@
+From 9daff824cade88955f64b5d158f8d37d555392fb Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:35 +0000
+Subject: [PATCH] libhardware_legacy: Enable library and headers in recovery
+
+Expose recovery variants of the legacy hardware library and its headers required by Keystore2 dependencies.
+
+Change-Id: Ib62adc83f9b6ef8db09b4378ca175c056ad2f9ba
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index dcb5844..442ceec 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -20,6 +20,7 @@ license {
+ 
+ cc_library_headers {
+     name: "libhardware_legacy_headers",
++    recovery_available: true,
+     vendor_available: true,
+     export_include_dirs: ["include"],
+ 
+@@ -87,6 +88,7 @@ cc_test {
+ // this library should be deleted
+ cc_library_shared {
+     name: "libhardware_legacy",
++    recovery_available: true,
+     defaults: ["libpower_defaults"],
+     vendor_available: true,
+ 

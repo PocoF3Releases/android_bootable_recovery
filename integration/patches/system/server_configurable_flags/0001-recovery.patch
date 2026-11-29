@@ -1,0 +1,25 @@
+From f7e8f56cb94549d14f329eddc7bea0bc1c7cfcc5 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:36 +0000
+Subject: [PATCH] flags: Enable server-configurable flags in recovery
+
+Expose the server_configurable_flags library to the recovery dependency graph.
+
+Change-Id: Ie55a57bb1620d3c1c3b5fb859de0e4acf50d33ac
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ libflags/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libflags/Android.bp b/libflags/Android.bp
+index 376f3a6..4083cf4 100644
+--- a/libflags/Android.bp
++++ b/libflags/Android.bp
+@@ -4,6 +4,7 @@ package {
+ 
+ cc_library {
+     name: "server_configurable_flags",
++    recovery_available: true,
+     srcs: ["server_configurable_flags.cc"],
+     host_supported: true,
+     vendor_available: true,

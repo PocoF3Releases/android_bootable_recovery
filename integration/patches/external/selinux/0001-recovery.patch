@@ -1,0 +1,25 @@
+From 06b9c9b55440318ab624bdcb3ec97611aa407159 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] libselinux: Enable Rust binding generation in recovery
+
+Expose libselinux_bindgen to the recovery variant of the Keystore2 SELinux wrapper.
+
+Change-Id: I603467685f39c30a7cd32befa5e092c95070131d
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ libselinux/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libselinux/Android.bp b/libselinux/Android.bp
+index 8427cda5..29dc1135 100644
+--- a/libselinux/Android.bp
++++ b/libselinux/Android.bp
+@@ -248,6 +248,7 @@ cc_binary {
+ 
+ rust_bindgen {
+     name: "libselinux_bindgen",
++    recovery_available: true,
+     wrapper_src: "rust/selinux.h",
+     crate_name: "selinux_bindgen",
+     visibility: [

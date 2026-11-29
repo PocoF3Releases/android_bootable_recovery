@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Fri, 25 Dec 2026 02:41:57 +0000
+Subject: [PATCH] libmeminfo: Build the page size library for recovery
+
+Recovery links the storage code of vold, which asks for the kernel page size.
+
+Assisted-by: LLM - Opus 5.6
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 56f388e..3781156 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -76,6 +76,7 @@ cc_library {
+ cc_library_static {
+     name: "libmeminfo_page_size",
+     host_supported: true,
++    recovery_available: true,
+     srcs: ["kernel_page_size.cpp"],
+     export_include_dirs: ["include"],
+     stl: "c++_static",
+-- 
+2.53.0
+

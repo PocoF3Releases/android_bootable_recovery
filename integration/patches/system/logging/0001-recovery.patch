@@ -1,0 +1,46 @@
+From d29f49e8db151f88cb9d82794c9940b12f70a674 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:36 +0000
+Subject: [PATCH] logging: Enable structured Rust logging in recovery
+
+Expose structured-log and log-event-list bindings required by recovery Keystore2.
+
+Change-Id: If99822d8d464547ed87d4ab9faf7e250dfc77613
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ liblog/Android.bp | 1 +
+ rust/Android.bp   | 2 ++
+ 2 files changed, 3 insertions(+)
+
+diff --git a/liblog/Android.bp b/liblog/Android.bp
+index 6521a922..0a06711f 100644
+--- a/liblog/Android.bp
++++ b/liblog/Android.bp
+@@ -207,6 +207,7 @@ ndk_library {
+ 
+ rust_bindgen {
+     name: "liblog_event_list_bindgen",
++    recovery_available: true,
+     wrapper_src: "rust/liblog_wrapper.h",
+     crate_name: "log_event_list_bindgen",
+     visibility: ["//system/logging/rust"],
+diff --git a/rust/Android.bp b/rust/Android.bp
+index 30375fe9..08cd28ae 100644
+--- a/rust/Android.bp
++++ b/rust/Android.bp
+@@ -64,6 +64,7 @@ rust_library {
+ 
+ rust_library {
+     name: "liblog_event_list",
++    recovery_available: true,
+     crate_name: "log_event_list",
+     srcs: ["src/liblog_event_list.rs"],
+     rustlibs: ["liblog_event_list_bindgen"],
+@@ -85,6 +86,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libstructured_log",
++    recovery_available: true,
+     crate_name: "structured_log",
+     srcs: [
+         "src/structured_logger.rs",

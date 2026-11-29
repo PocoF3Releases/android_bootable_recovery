@@ -36,10 +36,13 @@ git -C bootable/recovery fetch https://github.com/PocoF3Releases/android_bootabl
 git -C bootable/recovery checkout FETCH_HEAD
 ```
 
+Recovery also needs patches in other repositories, for example for encryption. A script checks and applies them: follow the **[integration steps](integration/README.md)** before you build.
+
 ## Where things are
 
 | Folder | What it holds |
 | --- | --- |
+| [`integration/`](integration) | The patches for other repositories and the script that applies them |
 | [`recovery_ui/`](recovery_ui), [`minui/`](minui) | Menus, touch, the PIN and password screen, drawing |
 | [`install/`](install) | Installing packages and images |
 

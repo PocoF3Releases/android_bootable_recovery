@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:33 +0000
+Subject: [PATCH] build: Support the native recovery display and aconfig
+ storage
+
+Expose the recovery display refresh-rate property and enable the aconfig
+storage dependencies in recovery.
+
+Combined changes:
+- build: expose the recovery display refresh-rate property
+- build: Enable aconfig storage dependencies in recovery
+
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ core/Makefile                                     | 1 +
+ tools/aconfig/aconfig_storage_file/Android.bp     | 2 ++
+ tools/aconfig/aconfig_storage_read_api/Android.bp | 3 +++
+ 3 files changed, 6 insertions(+)
+
+diff --git a/core/Makefile b/core/Makefile
+index 6ef9fe8d9f..02991436e5 100644
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -2730,6 +2730,7 @@ INSTALLED_RECOVERY_BUILD_PROP_TARGET := $(TARGET_RECOVERY_ROOT_OUT)/prop.default
+ 
+ $(INSTALLED_RECOVERY_BUILD_PROP_TARGET): PRIVATE_RECOVERY_UI_PROPERTIES := \
+     TARGET_RECOVERY_UI_ANIMATION_FPS:animation_fps \
++    TARGET_RECOVERY_UI_REFRESH_RATE:refresh_rate \
+     TARGET_RECOVERY_UI_BLANK_UNBLANK_ON_INIT:blank_unblank_on_init \
+     TARGET_RECOVERY_UI_MARGIN_HEIGHT:margin_height \
+     TARGET_RECOVERY_UI_MARGIN_WIDTH:margin_width \
+diff --git a/tools/aconfig/aconfig_storage_file/Android.bp b/tools/aconfig/aconfig_storage_file/Android.bp
+index 3c22c9cb9f..566e4cfea2 100644
+--- a/tools/aconfig/aconfig_storage_file/Android.bp
++++ b/tools/aconfig/aconfig_storage_file/Android.bp
+@@ -25,6 +25,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libaconfig_storage_file",
++    recovery_available: true,
+     crate_name: "aconfig_storage_file",
+     host_supported: true,
+     defaults: ["aconfig_storage_file.defaults"],
+@@ -103,6 +104,7 @@ rust_test_host {
+ 
+ rust_protobuf {
+     name: "libaconfig_storage_protos",
++    recovery_available: true,
+     protos: ["protos/aconfig_storage_metadata.proto"],
+     crate_name: "aconfig_storage_protos",
+     source_stem: "aconfig_storage_protos",
+diff --git a/tools/aconfig/aconfig_storage_read_api/Android.bp b/tools/aconfig/aconfig_storage_read_api/Android.bp
+index f8610f7eeb..a010477fd6 100644
+--- a/tools/aconfig/aconfig_storage_read_api/Android.bp
++++ b/tools/aconfig/aconfig_storage_read_api/Android.bp
+@@ -24,6 +24,7 @@ rust_defaults {
+ 
+ rust_library {
+     name: "libaconfig_storage_read_api",
++    recovery_available: true,
+     crate_name: "aconfig_storage_read_api",
+     host_supported: true,
+     product_available: true,
+@@ -93,6 +94,7 @@ genrule {
+ // a static cc lib based on generated code
+ rust_ffi_static {
+     name: "libaconfig_storage_read_api_cxx_bridge",
++    recovery_available: true,
+     crate_name: "aconfig_storage_read_api_cxx_bridge",
+     host_supported: true,
+     vendor_available: true,
+@@ -116,6 +118,7 @@ rust_ffi_static {
+ // flag read api cc interface
+ cc_library {
+     name: "libaconfig_storage_read_api_cc",
++    recovery_available: true,
+     srcs: ["aconfig_storage_read_api.cpp"],
+     generated_headers: [
+         "cxx-bridge-header",
+-- 
+2.53.0
+

@@ -1,0 +1,33 @@
+From 05e8f15beab129bc052062ec974c2103502e6bef Mon Sep 17 00:00:00 2001
+From: johnmart19 <johnivan19999@gmail.com>
+Date: Tue, 13 Oct 2026 17:55:34 +0000
+Subject: [PATCH] cxx: Enable Rust C++ bridges in recovery
+
+Expose libcxx and libcxxbridge05 recovery variants required by the Keystore2 dependency graph.
+
+Change-Id: I98065975d65ed3e32246a59bcfa9140e71384c43
+Assisted-by: LLM - GPT-6.2 Sol
+---
+ Android.bp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index 0e2d2e5d..75910d3e 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -36,6 +36,7 @@ license {
+ 
+ rust_library {
+     name: "libcxx",
++    recovery_available: true,
+     crate_name: "cxx",
+     srcs: ["src/lib.rs"],
+     edition: "2021",
+@@ -79,6 +80,7 @@ rust_library {
+ 
+ cc_library_static {
+     name: "libcxxbridge05",
++    recovery_available: true,
+     defaults: ["rust_static_cc_lib_defaults"],
+     cflags: ["-DRUST_CXX_NO_EXCEPTIONS"],
+     srcs: ["src/cxx.cc"],
