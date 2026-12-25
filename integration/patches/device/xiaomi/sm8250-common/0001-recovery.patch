@@ -1,24 +1,28 @@
-From d31a5e73cc5e878cb6da13afb20a41a8e4ed1362 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: johnmart19 <johnivan19999@gmail.com>
-Date: Tue, 13 Oct 2026 17:55:36 +0000
-Subject: [PATCH] sm8250-common: recovery: Start legacy crypto HALs on demand
+Date: Thu, 24 Dec 2026 20:33:18 +0000
+Subject: [PATCH] sm8250-common: recovery: Start the crypto HALs on demand
 
 Add disabled QSEE listener and Keymaster services for native recovery storage unlocking. Apply device node permissions, allow access to listener readiness and firmware mounts, and reset readiness when the listener service stops so a later unlock waits for fresh registration.
 
 Assisted-by: LLM - GPT-6.2 Sol
+
+Declare the disabled QTI Gatekeeper recovery service for on-demand verification of existing screen-lock credentials. Keep normal Android service behavior unchanged.
+
+Assisted-by: LLM - GPT-6.2 Sol
 ---
- rootdir/etc/init.recovery.qcom.rc | 21 +++++++++++++++++++++
+ rootdir/etc/init.recovery.qcom.rc | 28 ++++++++++++++++++++++++++++
  sepolicy/vendor/recovery.te       |  7 +++++++
- 2 files changed, 28 insertions(+)
+ 2 files changed, 35 insertions(+)
  create mode 100644 sepolicy/vendor/recovery.te
 
 diff --git a/rootdir/etc/init.recovery.qcom.rc b/rootdir/etc/init.recovery.qcom.rc
-index c0fa50dc9e6e3272eec9d9e66b07eba8e7234b0a..12e821f3ad7d08c4067f0c58bd901b60c77dc7ff 100644
+index 677648d2..92036eb2 100644
 --- a/rootdir/etc/init.recovery.qcom.rc
 +++ b/rootdir/etc/init.recovery.qcom.rc
 @@ -28,6 +28,11 @@
  on init
-     write /sys/class/backlight/panel0-backlight/brightness 200
+     write /sys/class/backlight/panel0-backlight/brightness 800
      setprop sys.usb.configfs 1
 +    # Vendor is mounted later; apply the QSEE listener permissions in recovery.
 +    chown system drmrpc /dev/qseecom
@@ -28,7 +32,7 @@ index c0fa50dc9e6e3272eec9d9e66b07eba8e7234b0a..12e821f3ad7d08c4067f0c58bd901b60
  
  on property:ro.boot.usbcontroller=*
      setprop sys.usb.controller ${ro.boot.usbcontroller}
-@@ -36,3 +41,19 @@ on property:ro.boot.usbcontroller=*
+@@ -36,3 +41,26 @@ on property:ro.boot.usbcontroller=*
  on fs
      wait /dev/block/platform/soc/${ro.boot.bootdevice}
      symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
@@ -48,9 +52,16 @@ index c0fa50dc9e6e3272eec9d9e66b07eba8e7234b0a..12e821f3ad7d08c4067f0c58bd901b60
 +# A subsequent unlock must wait for newly registered QSEE listeners.
 +on property:init.svc.recovery-qseecomd=stopped
 +    setprop vendor.sys.listeners.registered false
++
++# Credential verification only; never enroll or delete Gatekeeper users.
++service recovery-gatekeeper /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
++    interface android.hardware.gatekeeper@1.0::IGatekeeper default
++    disabled
++    user system
++    group system
 diff --git a/sepolicy/vendor/recovery.te b/sepolicy/vendor/recovery.te
 new file mode 100644
-index 0000000000000000000000000000000000000000..38eea49843063b91684852e4111166df8d74c19d
+index 00000000..38eea498
 --- /dev/null
 +++ b/sepolicy/vendor/recovery.te
 @@ -0,0 +1,7 @@

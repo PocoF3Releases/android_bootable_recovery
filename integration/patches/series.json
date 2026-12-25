@@ -30,11 +30,7 @@
       "patches": [
         {
           "file": "patches/device/xiaomi/sm8250-common/0001-recovery.patch",
-          "sha256": "a7b8ac13d506a2185eb8f355fd80b36fb58107070b379b8ecba2427e82561700"
-        },
-        {
-          "file": "patches/device/xiaomi/sm8250-common/0002-recovery.patch",
-          "sha256": "58f7b39750daa20ffa241580ecb9e743a75c7d205fc5f3b7e14c6e37dba1afc7"
+          "sha256": "9ffd0c1f894d6d2dacb14996082718f40ce278b64bd08d03ad059051b4c1eb4a"
         }
       ]
     },
