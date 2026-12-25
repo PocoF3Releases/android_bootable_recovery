@@ -288,10 +288,12 @@ InstallResult ApplyFromStorage(Device* device, VolumeInfo& vi) {
   bool mounted = VolumeManager::Instance()->volumeMount(vi.mId);
   std::string credential_type;
   bool cancelled = false;
+  bool asked = false;
   if (!mounted && needs_crypto &&
       android::base::ReadFileToString("/tmp/recovery-credential-type", &credential_type) &&
       (credential_type == "3" || credential_type == "4")) {
     const auto result = MountWithCredential(device, vi, credential_type);
+    asked = true;
     cancelled = !result.has_value();
     mounted = result.value_or(false);
   }
@@ -301,7 +303,12 @@ InstallResult ApplyFromStorage(Device* device, VolumeInfo& vi) {
   if (cancelled && released) return INSTALL_NONE;
   if (!mounted || !released) {
     if (mounted) VolumeManager::Instance()->volumeUnmount(vi.mId);
-    ui->Print("Storage is locked or unavailable.\n");
+    if (asked && !cancelled && !mounted) {
+      ui->Print("Could not unlock the storage. Check the PIN or password.\n");
+      ui->Print("After several wrong tries, wait before trying again.\n");
+    } else {
+      ui->Print("Storage is locked or unavailable.\n");
+    }
     return INSTALL_NONE;
   }
 
