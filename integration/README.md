@@ -12,4 +12,4 @@ The patches provide the shared build, device, and encrypted-storage support used
 
 **Advanced options** retains the bundled **Install Magisk v31.1** and **Install APatch 11307** entries. The installer sources and payloads are in `magisk/` and `apatch/` at the recovery repository root.
 
-The migration was source-checked against the November 29 main source selection. The 27 former dependency fork trees were reproduced exactly from their sources and patches.
+The series has one patch for each of its 31 projects.
