@@ -1,4 +1,4 @@
-From 82e746fcc0b41d91a446d9effd4b0b595a6202f3 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: johnmart19 <johnivan19999@gmail.com>
 Date: Wed, 14 Oct 2026 03:52:04 +0000
 Subject: [PATCH] sepolicy: Enable enforcing recovery storage unlocking
@@ -45,10 +45,10 @@ index dcaf3b4ad..8b72580e2 100644
      srcs: [":keystore2_key_contexts_files{.plat_private}"],
  }
 diff --git a/private/domain.te b/private/domain.te
-index b560d6ef6..0aa30e74c 100644
+index 96a40e7d5..237f8c14d 100644
 --- a/private/domain.te
 +++ b/private/domain.te
-@@ -1615,6 +1615,7 @@ userdebug_or_eng(`
+@@ -1631,6 +1631,7 @@ userdebug_or_eng(`
  # Platform must not have access to /mnt/vendor.
  neverallow {
    coredomain
@@ -56,7 +56,7 @@ index b560d6ef6..0aa30e74c 100644
    -init
    -ueventd
    -vold
-@@ -2278,6 +2279,7 @@ neverallow * { -domain }:binder *;
+@@ -2298,6 +2299,7 @@ neverallow * { -domain }:binder *;
  # labeled system or vendor (/product and /vendor respectively).
  neverallow {
    domain
@@ -65,21 +65,21 @@ index b560d6ef6..0aa30e74c 100644
    -init
    userdebug_or_eng(`-overlay_remounter')
 diff --git a/private/file.te b/private/file.te
-index 76160f144..7874149d9 100644
+index 0f0554631..e94d6063f 100644
 --- a/private/file.te
 +++ b/private/file.te
-@@ -290,3 +290,6 @@ type uid_allowlist_policy, file_type;
+@@ -333,3 +333,6 @@ until_board_api(202704, `type cgroup_app, fs_type;')
  
- # /sys/module/binder/parameters/impl
- type sysfs_binder_impl, fs_type, sysfs_type;
+ # App data file type for VmTerminalApp (vmlauncher_app)
+ type vmlauncher_app_data_file, file_type, data_file_type, core_data_file_type, app_data_file_type;
 +
 +# Ephemeral database copies used only by the recovery keystore service.
 +type recovery_keystore_file, file_type;
 diff --git a/private/file_contexts b/private/file_contexts
-index 3d28b0f16..a22b7a1a8 100644
+index fe896f82b..ea54069e5 100644
 --- a/private/file_contexts
 +++ b/private/file_contexts
-@@ -311,6 +311,7 @@
+@@ -354,6 +354,7 @@ define(`ODM_DLKM', `/odm_dlkm$1 $2
  /system/bin/credstore	u:object_r:credstore_exec:s0
  /system/bin/keystore	u:object_r:keystore_exec:s0
  /system/bin/keystore2	u:object_r:keystore_exec:s0
@@ -87,7 +87,7 @@ index 3d28b0f16..a22b7a1a8 100644
  /system/bin/fingerprintd u:object_r:fingerprintd_exec:s0
  /system/bin/gatekeeperd u:object_r:gatekeeperd_exec:s0
  /system/bin/crash_dump32 u:object_r:crash_dump_exec:s0
-@@ -1002,3 +1003,6 @@
+@@ -1064,3 +1065,6 @@ SYSTEM_PRODUCT(/bin/otapreopt_script,        u:object_r:postinstall_exec:s0)
  #############################
  # For casefolding_remover
  /system/bin/casefolding_remover u:object_r:casefolding_remover_exec:s0
@@ -95,10 +95,10 @@ index 3d28b0f16..a22b7a1a8 100644
 +# Recovery keeps key database snapshots in volatile memory only.
 +/tmp/recovery-keystore(/.*)? u:object_r:recovery_keystore_file:s0
 diff --git a/private/init.te b/private/init.te
-index ae72749ee..2620529e0 100644
+index c95904705..29853fb20 100644
 --- a/private/init.te
 +++ b/private/init.te
-@@ -19,6 +19,11 @@ recovery_only(`
+@@ -20,6 +20,11 @@ recovery_only(`
    domain_trans(init, rootfs, recovery)
    domain_trans(init, rootfs, linkerconfig)
    domain_trans(init, rootfs, servicemanager)
@@ -111,10 +111,10 @@ index ae72749ee..2620529e0 100644
  ')
  domain_trans(init, shell_exec, shell)
 diff --git a/private/keystore.te b/private/keystore.te
-index fa9ab61b4..f4ab2804f 100644
+index 9e44d9652..86d3146e3 100644
 --- a/private/keystore.te
 +++ b/private/keystore.te
-@@ -100,11 +100,11 @@ get_prop(keystore, keystore_config_prop)
+@@ -101,11 +101,11 @@ get_prop(keystore, keystore_config_prop)
  ### Protect ourself from others
  ###
  
@@ -131,24 +131,24 @@ index fa9ab61b4..f4ab2804f 100644
  neverallow * keystore:process ptrace;
  
 diff --git a/private/property.te b/private/property.te
-index baf5dce85..734f40022 100644
+index 124bb1179..1b31e6878 100644
 --- a/private/property.te
 +++ b/private/property.te
-@@ -918,3 +918,6 @@ neverallow {
-     -init
-     -statsd
- } statsd_atoms_list_version_prop:property_service set;
+@@ -935,3 +935,6 @@ neverallow {
+   domain
+   -init
+ } zapts_prop:property_service set;
 +
 +# Recovery-only ephemeral key service controller.
 +system_restricted_prop(ctl_recovery_storage_prop)
 diff --git a/private/property_contexts b/private/property_contexts
-index 38f3fea1e..57eb1d028 100644
+index 063755853..e79c441f1 100644
 --- a/private/property_contexts
 +++ b/private/property_contexts
-@@ -1964,3 +1964,14 @@ service.aiseal. u:object_r:aiseal_prop:s0
- 
- # Wear dynamic thermal profile property
- thermal.dynamic_config_profile    u:object_r:thermal_profile_prop:s0 exact enum default setup kids_setup kids
+@@ -2027,3 +2027,14 @@ thermal.dynamic_config_profile    u:object_r:thermal_profile_prop:s0 exact enum
+ android.transparency.enabled u:object_r:binary_transparency_prop:s0 exact bool
+ android.transparency.roots_url u:object_r:binary_transparency_prop:s0 exact string
+ android.transparency.prevalence_url u:object_r:binary_transparency_prop:s0 exact string
 +
 +ctl.start$keystore2-recovery u:object_r:ctl_recovery_storage_prop:s0 exact string
 +ctl.stop$keystore2-recovery u:object_r:ctl_recovery_storage_prop:s0 exact string
@@ -220,10 +220,10 @@ index f2d800812..9c2d8bf27 100644
    set_prop(recovery, powerctl_prop)
  
 diff --git a/private/vold.te b/private/vold.te
-index 84124ab5a..eecd4d067 100644
+index 9ca098a26..e0ca5727f 100644
 --- a/private/vold.te
 +++ b/private/vold.te
-@@ -429,16 +429,19 @@ neverallowxperm {
+@@ -441,16 +441,19 @@ neverallowxperm {
  neverallowxperm {
    domain
    -vold
@@ -243,7 +243,7 @@ index 84124ab5a..eecd4d067 100644
      -init
      -vold
      -vold_prepare_subdirs
-@@ -446,6 +449,7 @@ neverallow {
+@@ -458,6 +461,7 @@ neverallow {
  
  neverallow {
      domain
@@ -251,7 +251,7 @@ index 84124ab5a..eecd4d067 100644
      -apexd
      -init
      -vold
-@@ -453,6 +457,7 @@ neverallow {
+@@ -465,6 +469,7 @@ neverallow {
  
  neverallow {
      domain
@@ -259,7 +259,7 @@ index 84124ab5a..eecd4d067 100644
      -kernel
      -vold
      -vold_prepare_subdirs
-@@ -460,6 +465,7 @@ neverallow {
+@@ -472,6 +477,7 @@ neverallow {
  
  neverallow {
      domain
@@ -267,7 +267,7 @@ index 84124ab5a..eecd4d067 100644
      -apexd
      -init
      -vold
-@@ -468,6 +474,7 @@ neverallow {
+@@ -480,6 +486,7 @@ neverallow {
  
  neverallow {
      domain
@@ -275,3 +275,6 @@ index 84124ab5a..eecd4d067 100644
      -apexd
      -init
      -kernel
+-- 
+2.53.0
+

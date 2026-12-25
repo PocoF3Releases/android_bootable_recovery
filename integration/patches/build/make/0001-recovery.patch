@@ -1,4 +1,4 @@
-From b8de8b034af8da94b52a2b21928ea882cebf89be Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: johnmart19 <johnivan19999@gmail.com>
 Date: Tue, 13 Oct 2026 17:55:33 +0000
 Subject: [PATCH] build: Support the native recovery display and aconfig
@@ -19,10 +19,10 @@ Assisted-by: LLM - GPT-6.2 Sol
  3 files changed, 6 insertions(+)
 
 diff --git a/core/Makefile b/core/Makefile
-index 2827850539..ac7a6a4708 100644
+index 6ef9fe8d9f..02991436e5 100644
 --- a/core/Makefile
 +++ b/core/Makefile
-@@ -2646,6 +2646,7 @@ INSTALLED_RECOVERY_BUILD_PROP_TARGET := $(TARGET_RECOVERY_ROOT_OUT)/prop.default
+@@ -2730,6 +2730,7 @@ INSTALLED_RECOVERY_BUILD_PROP_TARGET := $(TARGET_RECOVERY_ROOT_OUT)/prop.default
  
  $(INSTALLED_RECOVERY_BUILD_PROP_TARGET): PRIVATE_RECOVERY_UI_PROPERTIES := \
      TARGET_RECOVERY_UI_ANIMATION_FPS:animation_fps \
@@ -31,10 +31,10 @@ index 2827850539..ac7a6a4708 100644
      TARGET_RECOVERY_UI_MARGIN_HEIGHT:margin_height \
      TARGET_RECOVERY_UI_MARGIN_WIDTH:margin_width \
 diff --git a/tools/aconfig/aconfig_storage_file/Android.bp b/tools/aconfig/aconfig_storage_file/Android.bp
-index aebef237e9..142c115737 100644
+index 3c22c9cb9f..566e4cfea2 100644
 --- a/tools/aconfig/aconfig_storage_file/Android.bp
 +++ b/tools/aconfig/aconfig_storage_file/Android.bp
-@@ -24,6 +24,7 @@ rust_defaults {
+@@ -25,6 +25,7 @@ rust_defaults {
  
  rust_library {
      name: "libaconfig_storage_file",
@@ -42,7 +42,7 @@ index aebef237e9..142c115737 100644
      crate_name: "aconfig_storage_file",
      host_supported: true,
      defaults: ["aconfig_storage_file.defaults"],
-@@ -97,6 +98,7 @@ rust_test_host {
+@@ -103,6 +104,7 @@ rust_test_host {
  
  rust_protobuf {
      name: "libaconfig_storage_protos",
@@ -51,18 +51,18 @@ index aebef237e9..142c115737 100644
      crate_name: "aconfig_storage_protos",
      source_stem: "aconfig_storage_protos",
 diff --git a/tools/aconfig/aconfig_storage_read_api/Android.bp b/tools/aconfig/aconfig_storage_read_api/Android.bp
-index b65574ead1..f74e74fe75 100644
+index f8610f7eeb..a010477fd6 100644
 --- a/tools/aconfig/aconfig_storage_read_api/Android.bp
 +++ b/tools/aconfig/aconfig_storage_read_api/Android.bp
-@@ -22,6 +22,7 @@ rust_defaults {
+@@ -24,6 +24,7 @@ rust_defaults {
  
  rust_library {
      name: "libaconfig_storage_read_api",
 +    recovery_available: true,
      crate_name: "aconfig_storage_read_api",
      host_supported: true,
-     vendor_available: true,
-@@ -90,6 +91,7 @@ genrule {
+     product_available: true,
+@@ -93,6 +94,7 @@ genrule {
  // a static cc lib based on generated code
  rust_ffi_static {
      name: "libaconfig_storage_read_api_cxx_bridge",
@@ -70,7 +70,7 @@ index b65574ead1..f74e74fe75 100644
      crate_name: "aconfig_storage_read_api_cxx_bridge",
      host_supported: true,
      vendor_available: true,
-@@ -113,6 +115,7 @@ rust_ffi_static {
+@@ -116,6 +118,7 @@ rust_ffi_static {
  // flag read api cc interface
  cc_library {
      name: "libaconfig_storage_read_api_cc",
@@ -78,3 +78,6 @@ index b65574ead1..f74e74fe75 100644
      srcs: ["aconfig_storage_read_api.cpp"],
      generated_headers: [
          "cxx-bridge-header",
+-- 
+2.53.0
+

@@ -273,7 +273,7 @@ phony {
     recovery: true,
     required: [
         "recovery-storage",
-        "bzip2.recovery",
+        "bzip2_rs.recovery",
         "mount.ntfs.recovery",
         "e2fsck.recovery",
         "resize2fs.recovery",

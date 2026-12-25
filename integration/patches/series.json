@@ -4,7 +4,7 @@
     {
       "path": "frameworks/base",
       "repository": "https://github.com/PocoF3Releases/frameworks_base",
-      "branch": "cnb",
+      "branch": "aosp-17",
       "patches": [
         {
           "file": "patches/frameworks/base/0001-recovery.patch",
@@ -39,7 +39,7 @@
       "patches": [
         {
           "file": "patches/build/make/0001-recovery.patch",
-          "sha256": "2522db9937db462b023dd87699e597cfec89e659b0477c949c42340e1e741a21"
+          "sha256": "89fa770437a567017907877a568011439757e1d2b278ad5f03ae62e421af93ec"
         }
       ]
     },
@@ -57,16 +57,7 @@
       "patches": [
         {
           "file": "patches/external/boringssl/0001-recovery.patch",
-          "sha256": "455ebea6aed1632abba1a07379af62695f671fb178f15cb06d27a93eb521df99"
-        }
-      ]
-    },
-    {
-      "path": "external/bzip2",
-      "patches": [
-        {
-          "file": "patches/external/bzip2/0001-recovery.patch",
-          "sha256": "62c39ba6010ea7eaf4a0a0f76d7d41763316c9dc4db44b497417830974f970ea"
+          "sha256": "0ec1310b6a14a89ed8768c54c1faadcb0441a99503391f323e8048f7684c29d2"
         }
       ]
     },
@@ -84,7 +75,7 @@
       "patches": [
         {
           "file": "patches/external/rust/android-crates-io/0001-recovery.patch",
-          "sha256": "75ee484214a84cc70436316cd0d1756256ef9aaf33754adae12b5e8f1e97fcce"
+          "sha256": "7bc1610408e3d8c609e45f6924949b6a5bb73c5e7afb3a88382830787837f5cc"
         }
       ]
     },
@@ -165,7 +156,7 @@
       "patches": [
         {
           "file": "patches/system/hardware/interfaces/0001-recovery.patch",
-          "sha256": "a245bac7102fdbd9d49e738e91eb5c3ec030aafaee3a2cb6ec82d05ceaaf6fd6"
+          "sha256": "360713f7686de5a2dc4b72565dbcfe6759474047b39155dc33af7212db100ac2"
         }
       ]
     },
@@ -255,7 +246,7 @@
       "patches": [
         {
           "file": "patches/system/sepolicy/0001-recovery.patch",
-          "sha256": "f33abe6c853f67245fe70c6abe350e1f1da783c0646df3b7edbe4ec14c74d3f1"
+          "sha256": "bb0dbf4bb023c0ad61a9d22c8dabfe004004996f321fceb85f06a8f2339cc4a3"
         }
       ]
     },
@@ -282,7 +273,16 @@
       "patches": [
         {
           "file": "patches/system/vold/0001-recovery.patch",
-          "sha256": "9e1924a6c123efe46b959a09e3d2c963a7890be546f988bd1f03bc03f1e62aba"
+          "sha256": "65347d55f91de7c5a7df12b4b45475cf75d7a22eb54e67e0a2b908d09acdabef"
+        }
+      ]
+    },
+    {
+      "path": "system/memory/libmeminfo",
+      "patches": [
+        {
+          "file": "patches/system/memory/libmeminfo/0001-recovery.patch",
+          "sha256": "8eba6fd539b43d2c1387f1e353309ae7408b48db852d838056b166b29c6b4b57"
         }
       ]
     }

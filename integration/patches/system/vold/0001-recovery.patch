@@ -1,4 +1,4 @@
-From e110086ef9e36a3d67f7f3045ed0c395dbaadb28 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: johnmart19 <johnivan19999@gmail.com>
 Date: Wed, 14 Oct 2026 03:52:04 +0000
 Subject: [PATCH] vold: Unlock recovery storage with existing credentials
@@ -12,23 +12,37 @@ Combined changes:
 
 Assisted-by: LLM - GPT-6.2 Sol
 ---
- Android.bp                     |  21 ++
+ Android.bp                     |  34 ++++
  FsCrypt.cpp                    |  18 ++
  KeyStorage.cpp                 |  15 ++
  MetadataCrypt.cpp              |   8 +
  recovery/DefaultCredential.cpp | 348 +++++++++++++++++++++++++++++++++
  recovery/DefaultCredential.h   |   7 +
  recovery/RecoveryStorage.cpp   | 235 ++++++++++++++++++++++
- 7 files changed, 652 insertions(+)
+ 7 files changed, 665 insertions(+)
  create mode 100644 recovery/DefaultCredential.cpp
  create mode 100644 recovery/DefaultCredential.h
  create mode 100644 recovery/RecoveryStorage.cpp
 
 diff --git a/Android.bp b/Android.bp
-index 3e7cae7..39be10f 100644
+index 4a40308..14fd63f 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -71,6 +71,7 @@ cc_defaults {
+@@ -71,10 +71,21 @@ cc_defaults {
+         "libsysutils",
+         "libutils",
+     ],
++    // Recovery does not report statistics.
++    target: {
++        recovery: {
++            exclude_static_libs: ["libstatslog_vold"],
++            exclude_shared_libs: [
++                "android.os.statsbootstrap_aidl-cpp",
++                "libstatsbootstrap",
++            ],
++        },
++    },
+ }
  
  cc_library_static {
      name: "libvold_binder",
@@ -36,23 +50,31 @@ index 3e7cae7..39be10f 100644
      defaults: ["vold_default_flags"],
  
      srcs: [
-@@ -110,6 +111,10 @@ vintf_fragment {
+@@ -114,6 +125,13 @@ vintf_fragment {
  // Static library factored out to support testing
  cc_library_static {
      name: "libvold",
 +    recovery_available: true,
 +    target: {
-+        recovery: { cflags: ["-DRECOVERY_STORAGE"] },
++        recovery: {
++            cflags: ["-DRECOVERY_STORAGE"],
++            exclude_srcs: ["VerityFecReporter.cpp"],
++        },
 +    },
      defaults: [
          "vold_default_flags",
          "vold_default_libs",
-@@ -291,5 +296,21 @@ aconfig_declarations {
+@@ -297,6 +315,7 @@ aconfig_declarations {
  
  cc_aconfig_library {
      name: "vold_flags_c_lib",
 +    recovery_available: true,
      aconfig_declarations: "vold_flags",
+ }
+ 
+@@ -310,3 +329,18 @@ cc_atomslog_library_static {
+         "libstatsbootstrap",
+     ],
  }
 +
 +// The ROM recovery reuses Android's native storage stack. Only this variant
@@ -70,10 +92,10 @@ index 3e7cae7..39be10f 100644
 +    required: ["keystore2_recovery", "hwservicemanager_recovery"],
 +}
 diff --git a/FsCrypt.cpp b/FsCrypt.cpp
-index eb9a511..85afc30 100644
+index 3cffcf0..a21667d 100644
 --- a/FsCrypt.cpp
 +++ b/FsCrypt.cpp
-@@ -94,9 +94,11 @@ const std::string prepare_subdirs_path = "/system/bin/vold_prepare_subdirs";
+@@ -95,9 +95,11 @@ const std::string prepare_subdirs_path = "/system/bin/vold_prepare_subdirs";
  const std::string systemwide_volume_key_dir =
      std::string() + DATA_MNT_POINT + "/misc/vold/volume_keys";
  
@@ -85,7 +107,7 @@ index eb9a511..85afc30 100644
  
  // The file encryption options to use on the /data filesystem
  EncryptionOptions s_data_options;
-@@ -233,8 +235,10 @@ static bool read_and_fixate_user_ce_key(userid_t user_id,
+@@ -234,8 +236,10 @@ static bool read_and_fixate_user_ce_key(userid_t user_id,
          LOG(DEBUG) << "Trying user CE key " << ce_key_path;
          if (retrieveKey(ce_key_path, auth, ce_key)) {
              LOG(DEBUG) << "Successfully retrieved key";
@@ -96,7 +118,7 @@ index eb9a511..85afc30 100644
              return true;
          }
      }
-@@ -554,6 +558,11 @@ bool fscrypt_initialize_systemwide_keys() {
+@@ -555,6 +559,11 @@ bool fscrypt_initialize_systemwide_keys() {
      if (!init_data_file_encryption_options()) return false;
  
      KeyBuffer device_key;
@@ -108,7 +130,7 @@ index eb9a511..85afc30 100644
      if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
                                 userdataKeyGen(), &device_key))
          return false;
-@@ -584,6 +593,7 @@ bool fscrypt_initialize_systemwide_keys() {
+@@ -585,6 +594,7 @@ bool fscrypt_initialize_systemwide_keys() {
      LOG(INFO) << "Wrote per boot key reference to:" << per_boot_ref_filename;
  
      return true;
@@ -116,7 +138,7 @@ index eb9a511..85afc30 100644
  }
  
  static void remove_casefolding_from_folder(std::string const& folder, std::string const& leaf) {
-@@ -596,6 +606,7 @@ static void remove_casefolding_from_folder(std::string const& folder, std::strin
+@@ -597,6 +607,7 @@ static void remove_casefolding_from_folder(std::string const& folder, std::strin
              ->moveFolder(String16(original_folder.c_str()), String16(folder.c_str()));
  }
  
@@ -124,7 +146,7 @@ index eb9a511..85afc30 100644
  static bool prepare_special_dirs() {
      // Ensure that /data/data and its "alias" /data/user/0 exist, and create the
      // bind mount of /data/data onto /data/user/0.  This *should* happen in
-@@ -651,11 +662,17 @@ static bool prepare_special_dirs() {
+@@ -652,11 +663,17 @@ static bool prepare_special_dirs() {
      }
      return true;
  }
@@ -142,9 +164,9 @@ index eb9a511..85afc30 100644
  
      if (IsFbeEnabled()) {
          if (!prepare_dir(user_key_dir, 0700, AID_ROOT, AID_ROOT)) return false;
-@@ -687,6 +704,7 @@ bool fscrypt_init_user0() {
- 
-     fscrypt_init_user0_done = true;
+@@ -693,6 +710,7 @@ bool fscrypt_init_user0() {
+     // available and ready to generate/prepare the storage keys securely.
+     android::vold::setup_zram_writeback_dm_device();
      return true;
 +#endif
  }
@@ -218,7 +240,7 @@ index 96836f0..02d9a6e 100644
      if (!opHandle.getUpgradedBlob()) return opHandle;
  
 diff --git a/MetadataCrypt.cpp b/MetadataCrypt.cpp
-index e435d7d..42f6d82 100644
+index f23cf9c..c6b5932 100644
 --- a/MetadataCrypt.cpp
 +++ b/MetadataCrypt.cpp
 @@ -101,16 +101,20 @@ void defaultkey_precreate_dm_device() {
@@ -868,3 +890,6 @@ index 0000000..1b629f0
 +    SetProperty("ctl.stop", "keystore2-recovery");
 +    return unlock_result == 0 && IsStorageUnlocked() ? 0 : 1;
 +}
+-- 
+2.53.0
+
