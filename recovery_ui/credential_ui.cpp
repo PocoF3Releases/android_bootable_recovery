@@ -200,8 +200,14 @@ bool ScreenRecoveryUI::RequestCredential(bool pin, std::string* credential) {
       } else if (code == KEY_HOME) {
         credential_selection_ = 0;
         credential_focus_ = true;
-      } else if (code == KEY_POWER || code == KEY_ENTER)
-        chosen = credential_selection_;
+      } else if (code == KEY_POWER || code == KEY_ENTER) {
+        // Nothing is highlighted yet: show the selection instead of typing its character.
+        if (credential_focus_) {
+          chosen = credential_selection_;
+        } else {
+          credential_focus_ = true;
+        }
+      }
     }
     if (chosen >= 0) {
       const auto button = credential_keys_[chosen];
