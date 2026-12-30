@@ -2,7 +2,7 @@
 
 The Synkaeon recovery for Android 17, with touch menus and access to your encrypted storage. It is made for the POCO F3 (alioth) and is **optional**: the normal ROM build uses the stock Synkaeon recovery.
 
-[Integration steps](integration/README.md) · [ROM build guide](https://github.com/PocoF3Releases) · [Telegram](https://t.me/PocoF3_Updates) · [Technical notes](https://github.com/PocoF3Releases/Agents.md/blob/main/memory/evox-recovery.md)
+[Integration steps](integration/README.md) · [ROM build guide](https://github.com/PocoF3Releases) · [Telegram](https://t.me/PocoF3_Updates) · [Technical notes](https://github.com/PocoF3Releases/Agents.md/blob/main/memory/evox-recovery.md) · [Security policy](SECURITY.md)
 
 ## What you can do with it
 
